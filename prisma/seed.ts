@@ -6,8 +6,7 @@
 //
 // Dates are relative to today so the dashboard always has something to show.
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { createPrismaClient, isLocalDatabaseUrl } from "../src/lib/prisma-client";
 import {
   addDays,
   addMonthsClamped,
@@ -19,9 +18,11 @@ import {
 } from "../src/lib/dates";
 import { mortgageSnapshot, type MortgageTerms } from "../src/lib/finance/mortgage";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set. Copy .env.example to .env first.");
-const db = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
+// Sample data must never end up in the real (Supabase) database, and --reset must never wipe it.
+if (!isLocalDatabaseUrl(process.env.DATABASE_URL)) {
+  throw new Error("Refusing to seed: DATABASE_URL is not a local database (localhost).");
+}
+const db = createPrismaClient();
 
 // Sample Canadian prime rate history (bps). Milestone 2 replaces this with real data from the
 // Bank of Canada Valet API; until then it's here so variable mortgages can be calculated.

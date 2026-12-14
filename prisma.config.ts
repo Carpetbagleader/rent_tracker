@@ -1,5 +1,6 @@
 // Prisma CLI configuration (Prisma 7 reads settings from here, not from schema.prisma).
-// DATABASE_URL comes from .env so the same code works locally (SQLite) and in production.
+// Locally DATABASE_URL points at `prisma dev` (local Postgres). With Supabase, migrations need a
+// direct (session) connection, so DIRECT_URL is used when set; the app itself uses DATABASE_URL.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
@@ -12,6 +13,6 @@ export default defineConfig({
   datasource: {
     // process.env (not Prisma's env() helper, which throws when unset) so that
     // `prisma generate` during `npm install` works before .env has been created.
-    url: process.env.DATABASE_URL,
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
   },
 });

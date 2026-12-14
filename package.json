@@ -17,12 +17,14 @@
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio",
-    "db:reseed": "tsx prisma/seed.ts --reset"
+    "db:reseed": "tsx prisma/seed.ts --reset",
+    "db:start": "prisma dev --name rent-tracker --detach",
+    "db:stop": "prisma dev stop rent-tracker",
+    "predev": "npm run db:start"
   },
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -32,7 +34,6 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -49,11 +50,7 @@
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true,
-    "prisma@7.10.1": true,
-    "better-sqlite3": false
-  },
-  "overrides": {
-    "better-sqlite3": "$better-sqlite3"
+    "prisma@7.10.1": true
   },
   "engines": {
     "node": ">=20.19"
