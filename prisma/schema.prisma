@@ -1,0 +1,177 @@
+// Rental Tracker data model.
+//
+// Conventions (see CLAUDE.md):
+// - Money: Int cents (`*Cents`). Rates: Int basis points (`*Bps`, 1% = 100).
+// - "Enum" columns are Strings; allowed values are defined once in src/lib/constants.ts and
+//   validated with Zod, which keeps this schema portable between SQLite and Postgres.
+// - Calendar dates (lease start, expense date, ...) are stored as UTC midnight of that day.
+// - Int is 32-bit (max ~2.1 billion cents = $21M), enough for any single amount here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Portfolio {
+  id          String       @id @default(cuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+  properties  Property[]
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  name        String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+}
+
+// A user's role in a portfolio. A join table (instead of User.portfolioId) lets one person
+// belong to more than one portfolio later without a schema change.
+model Membership {
+  id          String    @id @default(cuid())
+  userId      String
+  portfolioId String
+  role        String // owner | editor | viewer
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, portfolioId])
+}
+
+model Property {
+  id          String     @id @default(cuid())
+  portfolioId String
+  name        String
+  address     String
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  portfolio   Portfolio  @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  units       Unit[]
+  mortgages   Mortgage[]
+  expenses    Expense[]
+
+  @@index([portfolioId])
+}
+
+model Unit {
+  id              String          @id @default(cuid())
+  propertyId      String
+  name            String
+  marketRentCents Int
+  status          String // occupied | vacant
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  property        Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  leases          Lease[]
+  expenses        Expense[]
+  vacancies       VacancyPeriod[]
+
+  @@index([propertyId])
+}
+
+model Lease {
+  id           String        @id @default(cuid())
+  unitId       String
+  tenantName   String
+  tenantEmail  String?
+  tenantPhone  String?
+  rentCents    Int
+  dueDay       Int // 1-31; clamped to the last day in shorter months
+  startDate    DateTime
+  endDate      DateTime? // null = month-to-month / no end date
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  unit         Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  rentPayments RentPayment[]
+
+  @@index([unitId])
+}
+
+model RentPayment {
+  id              String    @id @default(cuid())
+  leaseId         String
+  period          String // "YYYY-MM": the month this rent is for
+  amountDueCents  Int
+  amountPaidCents Int
+  paidDate        DateTime?
+  method          String? // etransfer | cash | cheque | other
+  reference       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  lease           Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+
+  @@unique([leaseId, period])
+}
+
+model Mortgage {
+  id                   String    @id @default(cuid())
+  propertyId           String
+  lender               String
+  principalCents       Int // balance at termStart
+  currentBalanceCents  Int // balance from the latest lender statement
+  balanceAsOf          DateTime? // date of that statement
+  type                 String // fixed | variable
+  annualRateBps        Int? // fixed only, e.g. 489 = 4.89%
+  spreadFromPrimeBps   Int? // variable only, e.g. -50 = prime - 0.50%
+  variablePaymentStyle String? // variable only: fixed_payment | adjustable_payment
+  compounding          String // semi_annual | monthly (fixed is semi_annual by law)
+  paymentCents         Int? // contractual payment if known; otherwise calculated
+  amortizationMonths   Int // remaining amortization at termStart
+  termStart            DateTime
+  termEnd              DateTime // renewal date
+  paymentFrequency     String // monthly | biweekly | accelerated_biweekly | weekly
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  property             Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+// Canadian prime rate history. Global (the same for every portfolio).
+model RateHistory {
+  id            String   @id @default(cuid())
+  effectiveDate DateTime @unique
+  primeRateBps  Int
+  source        String // manual | seed | bank_of_canada
+  createdAt     DateTime @default(now())
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  propertyId  String
+  unitId      String?
+  category    String // tax | insurance | repairs | utilities | condo_fees | other
+  description String?
+  amountCents Int
+  date        DateTime
+  recurring   Boolean  @default(false) // repeats monthly on the same day from `date` onward
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit        Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+}
+
+model VacancyPeriod {
+  id        String    @id @default(cuid())
+  unitId    String
+  startDate DateTime // first vacant day
+  endDate   DateTime? // last vacant day (inclusive); null while still vacant
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId])
+}
