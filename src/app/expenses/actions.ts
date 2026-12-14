@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { failure, success, type ActionState } from "@/lib/action-state";
+import { failure, safeReturnTo, success, type ActionState } from "@/lib/action-state";
 import { db } from "@/lib/db";
 import { ensureExpense, ensureProperty, ensureUnit, formId } from "@/lib/data/ownership";
 import { getEditablePortfolioId } from "@/lib/data/portfolio";
@@ -40,7 +40,7 @@ export async function updateExpense(_: ActionState, formData: FormData): Promise
   await ensureExpense(result.portfolioId, id);
   await db.expense.update({ where: { id }, data: result.data });
   revalidatePath("/", "layout");
-  redirect("/expenses");
+  redirect(safeReturnTo(formData, "/expenses"));
 }
 
 export async function deleteExpense(formData: FormData): Promise<void> {

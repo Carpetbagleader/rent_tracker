@@ -23,7 +23,10 @@ async function EditUnit({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const portfolioId = await getCurrentPortfolioId();
   const [unit, properties] = await Promise.all([
-    db.unit.findFirst({ where: { id, property: { portfolioId } } }),
+    db.unit.findFirst({
+      where: { id, property: { portfolioId } },
+      include: { vacancies: { where: { endDate: null } } },
+    }),
     propertyOptions(portfolioId),
   ]);
   if (!unit) notFound();
@@ -31,7 +34,10 @@ async function EditUnit({ params }: { params: Promise<{ id: string }> }) {
     <Section title={unit.name}>
       <ActionForm action={updateUnit} submitLabel="Save changes">
         <HiddenField name="id" value={unit.id} />
-        <UnitFields properties={properties} defaults={unit} showStatus={false} />
+        <UnitFields
+          properties={properties}
+          defaults={{ ...unit, vacantSince: unit.vacancies[0]?.startDate ?? null }}
+        />
       </ActionForm>
     </Section>
   );

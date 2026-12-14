@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { utcDate } from "@/lib/dates";
-import { closeVacancy, summarizeVacancyLoss, vacancyLossCents, vacantDays } from "./vacancy";
+import {
+  closeVacancy,
+  planStatusChange,
+  summarizeVacancyLoss,
+  vacancyLossCents,
+  vacantDays,
+} from "./vacancy";
 
 const today = utcDate(2025, 6, 30);
 
@@ -132,5 +138,118 @@ describe("closeVacancy", () => {
       kind: "close",
       endDate: utcDate(2024, 2, 29),
     });
+  });
+});
+
+describe("planStatusChange", () => {
+  const today = utcDate(2026, 12, 14);
+  const closed = { id: "old", startDate: utcDate(2026, 3, 1), endDate: utcDate(2026, 3, 31) };
+  const open = { id: "cur", startDate: utcDate(2026, 11, 15), endDate: null };
+
+  it("vacating today opens a vacancy today", () => {
+    expect(planStatusChange({ status: "occupied", vacancies: [] }, "vacant", today, today)).toEqual(
+      { ok: true, changes: [{ kind: "create", startDate: today }] },
+    );
+  });
+
+  it("vacating can be backdated", () => {
+    expect(
+      planStatusChange(
+        { status: "occupied", vacancies: [closed] },
+        "vacant",
+        utcDate(2026, 12, 1),
+        today,
+      ),
+    ).toEqual({ ok: true, changes: [{ kind: "create", startDate: utcDate(2026, 12, 1) }] });
+  });
+
+  it("occupying closes the vacancy the day before", () => {
+    expect(
+      planStatusChange(
+        { status: "vacant", vacancies: [closed, open] },
+        "occupied",
+        utcDate(2026, 11, 20),
+        today,
+      ),
+    ).toEqual({
+      ok: true,
+      changes: [{ kind: "close", id: "cur", endDate: utcDate(2026, 11, 19) }],
+    });
+  });
+
+  it("occupying on the vacancy's first day deletes it (no vacant days)", () => {
+    expect(
+      planStatusChange(
+        { status: "vacant", vacancies: [open] },
+        "occupied",
+        utcDate(2026, 11, 15),
+        today,
+      ),
+    ).toEqual({ ok: true, changes: [{ kind: "delete", id: "cur" }] });
+  });
+
+  it("corrects the 'vacant since' date of a vacant unit", () => {
+    expect(
+      planStatusChange(
+        { status: "vacant", vacancies: [open] },
+        "vacant",
+        utcDate(2026, 11, 1),
+        today,
+      ),
+    ).toEqual({
+      ok: true,
+      changes: [{ kind: "move", id: "cur", startDate: utcDate(2026, 11, 1) }],
+    });
+    expect(
+      planStatusChange({ status: "vacant", vacancies: [open] }, "vacant", open.startDate, today),
+    ).toEqual({ ok: true, changes: [] });
+  });
+
+  it("occupied staying occupied changes nothing", () => {
+    expect(
+      planStatusChange({ status: "occupied", vacancies: [closed] }, "occupied", today, today),
+    ).toEqual({ ok: true, changes: [] });
+  });
+
+  it("refuses future dates", () => {
+    const r = planStatusChange(
+      { status: "occupied", vacancies: [] },
+      "vacant",
+      utcDate(2026, 12, 15),
+      today,
+    );
+    expect(r.ok).toBe(false);
+  });
+
+  it("refuses dates that overlap an earlier vacancy", () => {
+    const r = planStatusChange(
+      { status: "occupied", vacancies: [closed] },
+      "vacant",
+      utcDate(2026, 3, 31),
+      today,
+    );
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("2026-03-31") });
+  });
+
+  it("refuses occupying before the vacancy started", () => {
+    const r = planStatusChange(
+      { status: "vacant", vacancies: [open] },
+      "occupied",
+      utcDate(2026, 11, 1),
+      today,
+    );
+    expect(r).toEqual({ ok: false, message: expect.stringContaining("2026-11-15") });
+  });
+
+  it("works across a leap day", () => {
+    const leap = { id: "l", startDate: utcDate(2028, 2, 20), endDate: null };
+    expect(
+      planStatusChange(
+        { status: "vacant", vacancies: [leap] },
+        "occupied",
+        utcDate(2028, 3, 1),
+        utcDate(2028, 3, 5),
+      ),
+    ).toEqual({ ok: true, changes: [{ kind: "close", id: "l", endDate: utcDate(2028, 2, 29) }] });
   });
 });

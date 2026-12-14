@@ -94,6 +94,8 @@ src/lib/dates.ts          calendar dates, months, Toronto "today"
 src/lib/validation.ts     Zod schemas for every form
 src/lib/data/             database queries (scoped to the portfolio)
 src/app/                  pages; each folder has page.tsx + actions.ts (Server Actions)
+src/app/properties/[id]/  one property's page: every part of it, editable in place
+src/components/           shared UI (forms kit, rent row, mortgage details)
 ```
 
 Rules the code follows (see `CLAUDE.md`):
@@ -157,6 +159,23 @@ Hand-checked example (also in `mortgage.test.ts`): $500,000 at 5% fixed, 25 year
 Mortgages whose term ends within **120 days** (or has already ended) show a "Renews in N days"
 badge on the Mortgages page and a list on the dashboard.
 
+## A property's page
+
+Tap a property's name (or **Open / edit**) on the Properties tab or the dashboard. Its page has one
+card per part, each editable in place (forms stay folded until you tap Edit or Add):
+Details, the month's numbers (with month arrows), Units, Leases, Rent for the month, Mortgages,
+Expenses, and Delete. The other tabs still show each thing across all houses. Viewers see the
+page without any edit buttons.
+
+**Unit status with a date.** Edit a unit to set Occupied / Vacant and the **As of** date:
+
+- Vacant as of a date: the vacancy (and vacancy loss) starts that day. On a vacant unit the date
+  is "vacant since", so you can correct it.
+- Occupied as of a date: that's the move-in day; the last vacant day is the day before (moving in
+  on the first vacant day removes the vacancy).
+- Dates in the future, or overlapping an earlier vacancy, are refused with a message.
+- "Mark vacant/occupied today" is the one-tap shortcut for today.
+
 ## Other assumptions
 
 - **Vacancy loss** = market rent x vacant days / days in that month, per month. A vacancy runs
@@ -169,5 +188,5 @@ badge on the Mortgages page and a list on the dashboard.
 
 ## Coming next
 
-See `PLAN.md`: family logins and roles (Milestone 3), e-Transfer matching (Milestone 4), and deployment to Vercel + Supabase
-(Milestone 5).
+See `PLAN.md`. Done: family logins and roles, deployment to Vercel + Supabase. Next: e-Transfer
+matching from Interac emails.

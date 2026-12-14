@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { failure, success, type ActionState } from "@/lib/action-state";
+import { failure, safeReturnTo, success, type ActionState } from "@/lib/action-state";
 import { db } from "@/lib/db";
 import { ensureMortgage, ensureProperty, formId } from "@/lib/data/ownership";
 import { getEditablePortfolioId } from "@/lib/data/portfolio";
@@ -27,7 +27,7 @@ export async function updateMortgage(_: ActionState, formData: FormData): Promis
   await ensureProperty(portfolioId, parsed.data.propertyId);
   await db.mortgage.update({ where: { id }, data: parsed.data });
   revalidatePath("/", "layout");
-  redirect("/mortgages");
+  redirect(safeReturnTo(formData, "/mortgages"));
 }
 
 export async function deleteMortgage(formData: FormData): Promise<void> {

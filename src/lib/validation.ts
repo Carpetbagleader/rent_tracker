@@ -132,6 +132,8 @@ export const unitSchema = z.object({
   name: requiredText("Unit name", 100),
   marketRentCents: money("Market rent"),
   status: z.enum(UNIT_STATUSES),
+  /** When the status took effect; blank or missing means today. */
+  statusDate: optionalDateOnly("As of").optional(),
 });
 
 export const leaseSchema = z

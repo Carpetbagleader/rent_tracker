@@ -25,3 +25,16 @@ export function failure(errors: FieldErrors, formData?: FormData): ActionState {
   });
   return { ok: false, errors, values, nonce: crypto.randomUUID() };
 }
+
+/**
+ * Where to send the user after a save: the form's hidden `returnTo`, if it is a path on this
+ * site, otherwise `fallback`. Anything else (other sites, `//host`, `/\\host`) is ignored so a
+ * form can't be used to bounce someone off-site.
+ */
+export function safeReturnTo(formData: FormData, fallback: string): string {
+  const value = formData.get("returnTo");
+  if (typeof value !== "string") return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  if (/[\u0000-\u001f]/.test(value)) return fallback;
+  return value;
+}

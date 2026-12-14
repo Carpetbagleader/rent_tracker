@@ -1,4 +1,4 @@
-import { CheckboxField, SelectField, TextField } from "@/components/forms";
+import { HiddenField, CheckboxField, SelectField, TextField } from "@/components/forms";
 import { options } from "@/components/ui";
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS } from "@/lib/constants";
 import { toDateOnlyString } from "@/lib/dates";
@@ -18,21 +18,28 @@ export function ExpenseFields({
   properties,
   units,
   defaults,
+  fixedPropertyId,
 }: {
   properties: { value: string; label: string }[];
   units: { value: string; label: string }[];
   defaults?: ExpenseDefaults;
+  /** Set when the form lives on a property's page: no property picker. */
+  fixedPropertyId?: string;
 }) {
   return (
     <>
-      <SelectField
-        name="propertyId"
-        label="Property"
-        required
-        options={properties}
-        placeholder="Choose..."
-        defaultValue={defaults?.propertyId}
-      />
+      {fixedPropertyId ? (
+        <HiddenField name="propertyId" value={fixedPropertyId} />
+      ) : (
+        <SelectField
+          name="propertyId"
+          label="Property"
+          required
+          options={properties}
+          placeholder="Choose..."
+          defaultValue={defaults?.propertyId}
+        />
+      )}
       <SelectField
         name="unitId"
         label="Unit (optional)"

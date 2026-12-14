@@ -1,4 +1,4 @@
-import { RadioField, SelectField, TextField } from "@/components/forms";
+import { HiddenField, RadioField, SelectField, TextField } from "@/components/forms";
 import { options } from "@/components/ui";
 import {
   COMPOUNDING,
@@ -23,20 +23,27 @@ const date = (d: Date | null | undefined) => (d ? toDateOnlyString(d) : undefine
 export function MortgageFields({
   properties,
   defaults,
+  fixedPropertyId,
 }: {
   properties: { value: string; label: string }[];
   defaults?: Mortgage;
+  /** Set when the form lives on a property's page: no property picker. */
+  fixedPropertyId?: string;
 }) {
   return (
     <>
-      <SelectField
-        name="propertyId"
-        label="Property"
-        required
-        options={properties}
-        placeholder="Choose..."
-        defaultValue={defaults?.propertyId}
-      />
+      {fixedPropertyId ? (
+        <HiddenField name="propertyId" value={fixedPropertyId} />
+      ) : (
+        <SelectField
+          name="propertyId"
+          label="Property"
+          required
+          options={properties}
+          placeholder="Choose..."
+          defaultValue={defaults?.propertyId}
+        />
+      )}
       <TextField name="lender" label="Lender" required defaultValue={defaults?.lender} />
       <RadioField
         name="type"

@@ -43,7 +43,15 @@ async function UnitsContent() {
     <>
       {properties.length === 0 && <Empty>Add a property first, then its units.</Empty>}
       {properties.map((p) => (
-        <Section key={p.id} title={p.name}>
+        <Section
+          key={p.id}
+          title={p.name}
+          actions={
+            <Link className="text-sm text-emerald-700 underline" href={`/properties/${p.id}`}>
+              Open property
+            </Link>
+          }
+        >
           {p.units.length === 0 ? (
             <Empty>No units yet.</Empty>
           ) : (
@@ -116,8 +124,9 @@ async function UnitsContent() {
       ))}
       <Section title="Add a unit">
         <p className="mb-3 text-xs text-slate-500">
-          &quot;Mark vacant&quot; starts counting vacancy loss today; &quot;Mark occupied&quot;
-          stops it (yesterday is the last vacant day).
+          &quot;Mark vacant&quot; / &quot;Mark occupied&quot; change the status as of today. To use
+          another date (or fix a wrong &quot;vacant since&quot;), tap Edit and set the status and
+          &quot;As of&quot; date.
         </p>
         <ActionForm action={createUnit} submitLabel="Add unit">
           <UnitFields properties={propertyChoices} />

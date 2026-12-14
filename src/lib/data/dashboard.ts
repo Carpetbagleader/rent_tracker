@@ -7,8 +7,10 @@ import {
   propertyMonthCashFlow,
   totalCashFlow,
   type CashFlowTotals,
+  type PropertyMonthInput,
   type PropertyMonthCashFlow,
 } from "@/lib/finance/cashflow";
+import type { PrimeRatePoint } from "@/lib/finance/mortgage";
 import { renewalReminders, type RenewalReminder } from "@/lib/finance/renewal";
 import { overdueRent, type RentStatus } from "@/lib/finance/rent";
 import { summarizeVacancyLoss } from "@/lib/finance/vacancy";
@@ -38,6 +40,27 @@ export async function loadPrimeHistory() {
     select: { effectiveDate: true, primeRateBps: true },
     orderBy: { effectiveDate: "asc" },
   });
+}
+
+/**
+ * One property's cash flow for a month. If its mortgage math fails (e.g. a variable mortgage
+ * with no prime rate on file), the row is computed without mortgages and carries the error, so
+ * one bad record doesn't hide everything else.
+ */
+export function propertyMonthRow(
+  input: PropertyMonthInput,
+  month: MonthKey,
+  primeHistory: readonly PrimeRatePoint[],
+  today: Date,
+): PropertyMonthCashFlow & { error: string | null } {
+  try {
+    return { ...propertyMonthCashFlow(input, month, primeHistory, today), error: null };
+  } catch (error) {
+    return {
+      ...propertyMonthCashFlow({ ...input, mortgages: [] }, month, primeHistory, today),
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 /** Load everything the dashboard shows for a month (null = the current month in Toronto). */
@@ -77,20 +100,7 @@ export async function loadDashboard(requestedMonth: MonthKey | null): Promise<Da
       expenses: p.expenses,
       units: p.units.map((u) => ({ marketRentCents: u.marketRentCents, vacancies: u.vacancies })),
     };
-    try {
-      rows.push({
-        ...propertyMonthCashFlow(input, month, primeHistory, today),
-        propertyName: p.name,
-        error: null,
-      });
-    } catch (error) {
-      // e.g. a variable mortgage with no prime rate on file: show the problem, keep going.
-      rows.push({
-        ...propertyMonthCashFlow({ ...input, mortgages: [] }, month, primeHistory, today),
-        propertyName: p.name,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    rows.push({ ...propertyMonthRow(input, month, primeHistory, today), propertyName: p.name });
 
     for (const r of renewalReminders(p.mortgages, today)) {
       renewals.push({ ...r, propertyName: p.name });

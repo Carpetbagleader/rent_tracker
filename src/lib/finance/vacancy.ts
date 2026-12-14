@@ -141,3 +141,73 @@ export function summarizeVacancyLoss(
   }
   return { byUnit, byProperty, totalCents };
 }
+
+export type VacancyChange =
+  | { kind: "create"; startDate: Date }
+  | { kind: "close"; id: string; endDate: Date }
+  | { kind: "delete"; id: string }
+  | { kind: "move"; id: string; startDate: Date };
+
+export type StatusChangePlan =
+  { ok: true; changes: VacancyChange[] } | { ok: false; message: string };
+
+/**
+ * Change a unit's status as of a date (not just "today"), and say how its vacancy periods must
+ * change:
+ * - occupied -> vacant: a new vacancy starts on `asOf`.
+ * - vacant -> occupied: the open vacancy ends the day before `asOf` (deleted if that leaves no
+ *   vacant day, see closeVacancy).
+ * - vacant -> vacant with a different date: correct the "vacant since" date.
+ * - occupied -> occupied: nothing to do.
+ * Dates in the future, or ones that would overlap an earlier (closed) vacancy, are refused.
+ */
+export function planStatusChange(
+  current: {
+    status: "occupied" | "vacant";
+    vacancies: readonly { id: string; startDate: Date; endDate: Date | null }[];
+  },
+  newStatus: "occupied" | "vacant",
+  asOf: Date,
+  today: Date,
+): StatusChangePlan {
+  if (asOf.getTime() > today.getTime()) {
+    return { ok: false, message: "Pick today or an earlier date" };
+  }
+  const open = current.vacancies.filter((v) => v.endDate === null);
+  const lastClosedEnd = current.vacancies
+    .filter((v) => v.endDate !== null)
+    .reduce<Date | null>((latest, v) => maxDate(latest ?? v.endDate!, v.endDate!), null);
+  const overlapsEarlier = lastClosedEnd !== null && asOf.getTime() <= lastClosedEnd.getTime();
+  const overlapMessage = () =>
+    `That date overlaps an earlier vacancy (it ended ${lastClosedEnd!.toISOString().slice(0, 10)}). Pick a later date.`;
+
+  if (newStatus === "vacant") {
+    if (overlapsEarlier) return { ok: false, message: overlapMessage() };
+    if (open.length === 0) return { ok: true, changes: [{ kind: "create", startDate: asOf }] };
+    // Already vacant: keep one open period and set its start to the chosen date.
+    const [keep, ...extra] = open;
+    const changes: VacancyChange[] = extra.map((v) => ({ kind: "delete", id: v.id }));
+    if (keep.startDate.getTime() !== asOf.getTime()) {
+      changes.push({ kind: "move", id: keep.id, startDate: asOf });
+    }
+    return { ok: true, changes };
+  }
+
+  // newStatus === "occupied"
+  const changes: VacancyChange[] = [];
+  for (const v of open) {
+    if (asOf.getTime() < v.startDate.getTime()) {
+      return {
+        ok: false,
+        message: `The unit has been vacant since ${v.startDate.toISOString().slice(0, 10)}; pick that date or later.`,
+      };
+    }
+    const result = closeVacancy(v.startDate, asOf);
+    changes.push(
+      result.kind === "delete"
+        ? { kind: "delete", id: v.id }
+        : { kind: "close", id: v.id, endDate: result.endDate },
+    );
+  }
+  return { ok: true, changes };
+}

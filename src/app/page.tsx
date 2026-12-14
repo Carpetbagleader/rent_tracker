@@ -97,7 +97,12 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
                 {rows.map((r) => (
                   <tr key={r.propertyId}>
                     <td className="font-medium">
-                      {r.propertyName}
+                      <Link
+                        href={`/properties/${r.propertyId}?month=${month}`}
+                        className="text-emerald-700 hover:underline"
+                      >
+                        {r.propertyName}
+                      </Link>
                       {r.error && (
                         <div className="text-xs font-normal text-red-700">
                           Mortgage not included: {r.error}

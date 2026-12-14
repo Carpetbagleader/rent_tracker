@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { failure, success, type ActionState } from "@/lib/action-state";
+import { failure, safeReturnTo, success, type ActionState } from "@/lib/action-state";
 import { db } from "@/lib/db";
 import { ensureLease, ensureUnit, formId } from "@/lib/data/ownership";
 import { getEditablePortfolioId } from "@/lib/data/portfolio";
@@ -27,7 +27,7 @@ export async function updateLease(_: ActionState, formData: FormData): Promise<A
   await ensureUnit(portfolioId, parsed.data.unitId);
   await db.lease.update({ where: { id }, data: parsed.data });
   revalidatePath("/", "layout");
-  redirect("/leases");
+  redirect(safeReturnTo(formData, "/leases"));
 }
 
 export async function deleteLease(formData: FormData): Promise<void> {

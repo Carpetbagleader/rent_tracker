@@ -56,7 +56,9 @@ async function PropertyList() {
           {properties.map((p) => (
             <tr key={p.id}>
               <td className="font-medium">
-                {p.name}
+                <Link href={`/properties/${p.id}`} className="text-emerald-700 hover:underline">
+                  {p.name}
+                </Link>
                 {p.notes && <div className="text-xs font-normal text-slate-500">{p.notes}</div>}
               </td>
               <td>{p.address}</td>
@@ -68,11 +70,8 @@ async function PropertyList() {
               <td className="num">{p._count.mortgages}</td>
               <td>
                 <div className="flex justify-end gap-2">
-                  <Link
-                    className="btn-secondary !px-2 !py-1 !text-xs"
-                    href={`/properties/${p.id}/edit`}
-                  >
-                    Edit
+                  <Link className="btn-secondary !px-2 !py-1 !text-xs" href={`/properties/${p.id}`}>
+                    Open / edit
                   </Link>
                   <ConfirmButton
                     action={deleteProperty}
