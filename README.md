@@ -14,8 +14,8 @@ You need **Node.js 20.19 or newer** (`node --version` to check) and **Git**. Not
 Open PowerShell in the folder where you keep code, then:
 
 ```powershell
-git clone https://github.com/Carpetbagleader/rental-tracker.git
-cd rental-tracker
+git clone https://github.com/Carpetbagleader/rent_tracker.git
+cd rent_tracker
 npm install
 copy .env.example .env
 npx prisma migrate dev
@@ -35,7 +35,7 @@ What each step does:
 | `npm run db:seed`        | Fills it with **fake** sample data (3 houses). Skips if data already exists.   |
 | `npm run dev`            | Starts the app at http://localhost:3000. Stop it with `Ctrl+C`.                |
 
-Next time, just `cd rental-tracker` and `npm run dev`.
+Next time, just `cd rent_tracker` and `npm run dev`.
 
 ### Starting fresh
 
