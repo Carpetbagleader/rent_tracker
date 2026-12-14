@@ -20,7 +20,8 @@
     "db:reseed": "tsx prisma/seed.ts --reset",
     "db:start": "prisma dev --name rent-tracker --detach",
     "db:stop": "prisma dev stop rent-tracker",
-    "predev": "npm run db:start"
+    "predev": "npm run db:start",
+    "vercel-build": "prisma migrate deploy && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
