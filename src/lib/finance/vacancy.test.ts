@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { utcDate } from "@/lib/dates";
 import {
   closeVacancy,
+  planMoveIn,
   planStatusChange,
   summarizeVacancyLoss,
   vacancyLossCents,
@@ -251,5 +252,31 @@ describe("planStatusChange", () => {
         utcDate(2028, 3, 5),
       ),
     ).toEqual({ ok: true, changes: [{ kind: "close", id: "l", endDate: utcDate(2028, 2, 29) }] });
+  });
+});
+
+describe("planMoveIn", () => {
+  const today = utcDate(2026, 12, 14);
+  const open = { id: "v", startDate: utcDate(2026, 11, 15), endDate: null };
+
+  it("closes the vacancy the day before the lease starts", () => {
+    expect(
+      planMoveIn({ status: "vacant", vacancies: [open] }, utcDate(2026, 12, 1), today),
+    ).toEqual([{ kind: "close", id: "v", endDate: utcDate(2026, 11, 30) }]);
+  });
+
+  it("a lease that started before the vacancy removes the vacancy", () => {
+    expect(planMoveIn({ status: "vacant", vacancies: [open] }, utcDate(2026, 1, 1), today)).toEqual(
+      [{ kind: "delete", id: "v" }],
+    );
+  });
+
+  it("does nothing for an occupied unit or a lease starting later", () => {
+    expect(
+      planMoveIn({ status: "occupied", vacancies: [] }, utcDate(2026, 12, 1), today),
+    ).toBeNull();
+    expect(
+      planMoveIn({ status: "vacant", vacancies: [open] }, utcDate(2027, 1, 1), today),
+    ).toBeNull();
   });
 });

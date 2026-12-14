@@ -8,7 +8,6 @@ import { toMortgageTerms } from "@/lib/data/mappers";
 import { getCurrentPortfolioId } from "@/lib/data/portfolio";
 import { monthKeyOf, todayInTimeZone } from "@/lib/dates";
 import { propertyMonthlyRent } from "@/lib/finance/rent";
-import { sumCents } from "@/lib/money";
 import { createProperty, deleteProperty } from "./actions";
 import { PropertyFields } from "./property-fields";
 
@@ -71,8 +70,6 @@ async function PropertyList() {
       today,
     ),
   }));
-  const totalRent = sumCents(rows.map((p) => p.rent.cents));
-  const totalCosts = sumCents(rows.map((p) => p.costs.moneyOutCents));
   const costsCell = (c: (typeof rows)[number]["costs"]) => (
     <>
       <Money cents={c.moneyOutCents} />
@@ -92,7 +89,9 @@ async function PropertyList() {
   const rentCell = (rent: (typeof rows)[number]["rent"]) => (
     <>
       <Money cents={rent.cents} />
-      {rent.kind === "market" && <div className="text-xs text-slate-500">market, none rented</div>}
+      {rent.kind === "market" && (
+        <div className="text-xs text-slate-500">asking rent, none rented</div>
+      )}
     </>
   );
   const actions = (p: (typeof rows)[number]) => (
@@ -146,12 +145,6 @@ async function PropertyList() {
             <div className="mt-3">{actions(p)}</div>
           </li>
         ))}
-        <li className="flex justify-between rounded-md bg-slate-50 p-3 text-sm font-medium">
-          <span>Total</span>
-          <span className="text-right">
-            Rent <Money cents={totalRent} /> · Costs <Money cents={totalCosts} />
-          </span>
-        </li>
       </ul>
 
       {/* Wider screens: table */}
@@ -188,18 +181,6 @@ async function PropertyList() {
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="font-medium">
-              <td colSpan={4}>Total</td>
-              <td className="num">
-                <Money cents={totalRent} />
-              </td>
-              <td className="num">
-                <Money cents={totalCosts} />
-              </td>
-              <td colSpan={2} />
-            </tr>
-          </tfoot>
         </table>
       </div>
     </Section>

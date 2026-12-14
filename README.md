@@ -175,9 +175,13 @@ each card):
 - **Add a unit**, **Mortgages**, **Expenses**, and **Delete property**.
 
 Viewers see the page without any edit buttons. The Properties tab shows each house's rent per
-month: the rent of its current leases, or its market rent (marked "market") when no unit is
-rented, its lender, and **Costs this month** (mortgage + expenses, the same numbers as the
-dashboard), with totals.
+month: the rent of its current leases, or its asking rent when no unit is rented, its lender,
+and **Costs this month** (mortgage + expenses, the same numbers as the dashboard).
+
+**Rent is typed once.** A unit's rent is its asking rent while empty. Adding or editing a lease
+(prefilled with the unit's rent) sets the unit's rent to the lease's, and a rented unit's Edit
+form doesn't ask for rent. Adding a lease that has already started to a vacant unit marks it
+occupied from the move-in day automatically. Vacancy loss uses the unit's current rent.
 
 ## Tenants
 

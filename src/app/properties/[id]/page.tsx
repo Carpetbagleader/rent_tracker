@@ -275,7 +275,7 @@ async function PropertyContent({
                   <Fact label="Rent / month">
                     <Money cents={unitRent.cents} />
                     <div className="text-xs text-slate-500">
-                      {current ? `due day ${current.dueDay}` : "market"}
+                      {current ? `due day ${current.dueDay}` : "asking rent"}
                     </div>
                   </Fact>
                   <Fact label={formatMonthKey(month)}>
@@ -311,7 +311,11 @@ async function PropertyContent({
                   ) : (
                     <Drawer label="+ Add lease" className="mt-3">
                       <ActionForm action={createLease} submitLabel="Add lease">
-                        <LeaseFields units={[]} fixedUnitId={u.id} />
+                        <LeaseFields
+                          units={[]}
+                          fixedUnitId={u.id}
+                          defaultRentCents={u.marketRentCents}
+                        />
                       </ActionForm>
                     </Drawer>
                   ))}
@@ -390,6 +394,7 @@ async function PropertyContent({
                       <UnitFields
                         properties={[]}
                         fixedPropertyId={property.id}
+                        rentFromLease={!!current}
                         defaults={{ ...u, vacantSince: openVacancy?.startDate ?? null }}
                       />
                     </ActionForm>
@@ -397,7 +402,11 @@ async function PropertyContent({
                   {current && (
                     <Drawer label="+ Add another lease" className={DRAWER_IN_TOOLBAR}>
                       <ActionForm action={createLease} submitLabel="Add lease">
-                        <LeaseFields units={[]} fixedUnitId={u.id} />
+                        <LeaseFields
+                          units={[]}
+                          fixedUnitId={u.id}
+                          defaultRentCents={u.marketRentCents}
+                        />
                       </ActionForm>
                     </Drawer>
                   )}

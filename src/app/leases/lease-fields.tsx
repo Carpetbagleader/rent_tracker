@@ -18,12 +18,16 @@ export function LeaseFields({
   units,
   defaults,
   fixedUnitId,
+  defaultRentCents,
 }: {
   units: { value: string; label: string }[];
   defaults?: LeaseDefaults;
   /** Set when adding a lease from a unit's card: no unit picker. */
   fixedUnitId?: string;
+  /** Prefill for a new lease's rent: the unit's current rent. */
+  defaultRentCents?: number;
 }) {
+  const rentCents = defaults?.rentCents ?? defaultRentCents;
   return (
     <>
       {fixedUnitId ? (
@@ -61,7 +65,8 @@ export function LeaseFields({
         label="Rent / month ($)"
         required
         inputMode="decimal"
-        defaultValue={defaults ? centsToInputValue(defaults.rentCents) : undefined}
+        hint="Also becomes the unit's rent."
+        defaultValue={rentCents !== undefined ? centsToInputValue(rentCents) : undefined}
       />
       <TextField
         name="dueDay"

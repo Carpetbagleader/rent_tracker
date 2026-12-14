@@ -17,11 +17,14 @@ export function UnitFields({
   properties,
   defaults,
   fixedPropertyId,
+  rentFromLease = false,
 }: {
   properties: { value: string; label: string }[];
   defaults?: UnitDefaults;
   /** Set when the form lives on a property's page: no property picker. */
   fixedPropertyId?: string;
+  /** The unit has a tenant: its rent comes from the lease, so don't ask for it here. */
+  rentFromLease?: boolean;
 }) {
   const status = defaults?.status === "vacant" ? "vacant" : "occupied";
   return (
@@ -45,15 +48,24 @@ export function UnitFields({
         placeholder="Basement, Upstairs, Whole house..."
         defaultValue={defaults?.name}
       />
-      <TextField
-        name="marketRentCents"
-        label="Market rent / month ($)"
-        required
-        inputMode="decimal"
-        placeholder="1800.00"
-        hint="What it would rent for today; used for vacancy loss."
-        defaultValue={defaults ? centsToInputValue(defaults.marketRentCents) : undefined}
-      />
+      {rentFromLease && defaults ? (
+        <>
+          <HiddenField name="marketRentCents" value={centsToInputValue(defaults.marketRentCents)} />
+          <p className="text-sm text-slate-500">
+            Rent comes from the tenant&apos;s lease; change it with Edit lease.
+          </p>
+        </>
+      ) : (
+        <TextField
+          name="marketRentCents"
+          label="Rent / month ($)"
+          required
+          inputMode="decimal"
+          placeholder="1800.00"
+          hint="Asking rent while empty (used for vacancy loss). A lease's rent replaces it."
+          defaultValue={defaults ? centsToInputValue(defaults.marketRentCents) : undefined}
+        />
+      )}
       <SelectField
         name="status"
         label="Status"

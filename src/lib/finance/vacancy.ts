@@ -211,3 +211,23 @@ export function planStatusChange(
   }
   return { ok: true, changes };
 }
+
+/**
+ * A new lease on a vacant unit means the tenant moved in: plan marking the unit occupied as of
+ * the lease start (or the first vacant day, if the lease started earlier). Returns null when
+ * nothing should change: the unit isn't vacant, or the lease hasn't started yet.
+ */
+export function planMoveIn(
+  current: {
+    status: "occupied" | "vacant";
+    vacancies: readonly { id: string; startDate: Date; endDate: Date | null }[];
+  },
+  leaseStart: Date,
+  today: Date,
+): VacancyChange[] | null {
+  if (current.status !== "vacant" || leaseStart.getTime() > today.getTime()) return null;
+  const openStarts = current.vacancies.filter((v) => v.endDate === null).map((v) => v.startDate);
+  const asOf = openStarts.reduce((latest, d) => maxDate(latest, d), leaseStart);
+  const plan = planStatusChange(current, "occupied", asOf, today);
+  return plan.ok ? plan.changes : null;
+}

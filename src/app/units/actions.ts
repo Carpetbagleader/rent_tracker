@@ -7,32 +7,9 @@ import { todayInTimeZone } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { ensureProperty, ensureUnit, formId } from "@/lib/data/ownership";
 import { getEditablePortfolioId } from "@/lib/data/portfolio";
-import { planStatusChange, type VacancyChange } from "@/lib/finance/vacancy";
+import { applyVacancyChanges } from "@/lib/data/vacancy-changes";
+import { planStatusChange } from "@/lib/finance/vacancy";
 import { parseForm, unitSchema } from "@/lib/validation";
-
-type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
-
-async function applyVacancyChanges(tx: Tx, unitId: string, changes: VacancyChange[]) {
-  for (const change of changes) {
-    if (change.kind === "create") {
-      await tx.vacancyPeriod.create({
-        data: { unitId, startDate: change.startDate, endDate: null },
-      });
-    } else if (change.kind === "close") {
-      await tx.vacancyPeriod.update({
-        where: { id: change.id },
-        data: { endDate: change.endDate },
-      });
-    } else if (change.kind === "move") {
-      await tx.vacancyPeriod.update({
-        where: { id: change.id },
-        data: { startDate: change.startDate },
-      });
-    } else {
-      await tx.vacancyPeriod.delete({ where: { id: change.id } });
-    }
-  }
-}
 
 export async function createUnit(_: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = parseForm(unitSchema, formData);
