@@ -313,6 +313,8 @@ export interface MortgageSnapshot {
   remainingAmortizationMonths: number | null;
   /** Variable fixed-payment mortgages only. */
   triggerRateBps: number | null;
+  /** How far the rate can rise before the trigger rate (bps); null if not applicable. */
+  triggerHeadroomBps: number | null;
   /** True when the current payment doesn't cover the interest. */
   triggerRateHit: boolean;
   paymentsMade: number;
@@ -353,6 +355,10 @@ export function mortgageSnapshot(
   const fixedPaymentVariable =
     terms.type === "variable" && terms.variablePaymentStyle === "fixed_payment";
 
+  const trigger = fixedPaymentVariable
+    ? triggerRateBps(balance, payment, terms.compounding, terms.paymentFrequency)
+    : null;
+
   return {
     asOf,
     annualRateBps: rate,
@@ -367,10 +373,20 @@ export function mortgageSnapshot(
       terms.compounding,
       terms.paymentFrequency,
     ),
-    triggerRateBps: fixedPaymentVariable
-      ? triggerRateBps(balance, payment, terms.compounding, terms.paymentFrequency)
-      : null,
+    triggerRateBps: trigger,
+    triggerHeadroomBps: trigger === null ? null : trigger - rate,
     triggerRateHit: payment <= nextInterest && balance > 0,
     paymentsMade: rows.length,
   };
+}
+
+/**
+ * Calculated balance minus the lender's statement balance (cents). Positive = the app thinks
+ * more is owed than the statement says (e.g. a prepayment the app doesn't know about).
+ */
+export function balanceGapCents(
+  estimatedBalanceCents: number,
+  statementBalanceCents: number,
+): number {
+  return estimatedBalanceCents - statementBalanceCents;
 }

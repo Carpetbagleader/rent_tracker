@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utcDate } from "@/lib/dates";
-import { summarizeVacancyLoss, vacancyLossCents, vacantDays } from "./vacancy";
+import { closeVacancy, summarizeVacancyLoss, vacancyLossCents, vacantDays } from "./vacancy";
 
 const today = utcDate(2025, 6, 30);
 
@@ -112,5 +112,25 @@ describe("summarizeVacancyLoss", () => {
     expect(summary.byUnit).toEqual({ u1: 1000_00, u2: 500_00, u3: 0 });
     expect(summary.byProperty).toEqual({ p1: 1500_00, p2: 0 });
     expect(summary.totalCents).toBe(1500_00);
+  });
+});
+
+describe("closeVacancy", () => {
+  it("the last vacant day is the day before the unit is occupied", () => {
+    expect(closeVacancy(utcDate(2025, 3, 1), utcDate(2025, 3, 16))).toEqual({
+      kind: "close",
+      endDate: utcDate(2025, 3, 15),
+    });
+  });
+
+  it("a vacancy that started today is deleted (no vacant days)", () => {
+    expect(closeVacancy(utcDate(2025, 3, 16), utcDate(2025, 3, 16))).toEqual({ kind: "delete" });
+  });
+
+  it("works across a leap day", () => {
+    expect(closeVacancy(utcDate(2024, 2, 20), utcDate(2024, 3, 1))).toEqual({
+      kind: "close",
+      endDate: utcDate(2024, 2, 29),
+    });
   });
 });

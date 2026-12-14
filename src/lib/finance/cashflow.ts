@@ -59,6 +59,8 @@ export interface PropertyMonthCashFlow {
   rentShortfallCents: number;
   mortgageCents: number;
   expensesCents: number;
+  /** mortgage + expenses */
+  moneyOutCents: number;
   /** rent received - mortgage - expenses */
   netCents: number;
   vacancyLossCents: number;
@@ -90,6 +92,7 @@ export function propertyMonthCashFlow(
     rentShortfallCents: expected - received,
     mortgageCents: mortgage,
     expensesCents: expenses,
+    moneyOutCents: mortgage + expenses,
     netCents: received - mortgage - expenses,
     vacancyLossCents: vacancy,
   };
@@ -111,6 +114,7 @@ export function totalCashFlow(
     rentShortfallCents: sum((r) => r.rentShortfallCents),
     mortgageCents: sum((r) => r.mortgageCents),
     expensesCents: sum((r) => r.expensesCents),
+    moneyOutCents: sum((r) => r.moneyOutCents),
     netCents: sum((r) => r.netCents),
     vacancyLossCents: sum((r) => r.vacancyLossCents),
   };

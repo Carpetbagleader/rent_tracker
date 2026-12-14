@@ -4,6 +4,7 @@ import {
   daysInMonth,
   dueDateInMonth,
   formatDate,
+  formatMonthsDuration,
   formatMonthKey,
   monthBounds,
   parseDateOnly,
@@ -73,5 +74,14 @@ describe("formatting", () => {
   it("shows the stored calendar day regardless of timezone", () => {
     expect(formatDate(utcDate(2025, 3, 1))).toBe("Mar 1, 2025");
     expect(formatMonthKey("2025-03")).toBe("March 2025");
+  });
+});
+
+describe("formatMonthsDuration", () => {
+  it("splits months into years and months, rounding to the nearest month", () => {
+    expect(formatMonthsDuration(274)).toBe("22 yr 10 mo");
+    expect(formatMonthsDuration(286.24)).toBe("23 yr 10 mo");
+    expect(formatMonthsDuration(11.6)).toBe("1 yr 0 mo");
+    expect(formatMonthsDuration(0)).toBe("0 yr 0 mo");
   });
 });

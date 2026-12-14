@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { utcDate } from "@/lib/dates";
 import {
+  applyRentReceived,
   expectedRentCents,
   leaseOwesRentFor,
   overdueRent,
@@ -118,5 +119,28 @@ describe("overdueRent", () => {
   it("ignores months not yet due", () => {
     const later = { ...lease, dueDay: 15 };
     expect(overdueRent([later], [], utcDate(2025, 1, 10), 0)).toEqual([]);
+  });
+});
+
+describe("applyRentReceived", () => {
+  it("a first payment uses the lease rent as the amount due", () => {
+    expect(applyRentReceived(null, 2000_00, 2000_00)).toEqual({
+      amountDueCents: 2000_00,
+      amountPaidCents: 2000_00,
+    });
+  });
+
+  it("a second payment tops up a partial one", () => {
+    const partial = { amountDueCents: 1700_00, amountPaidCents: 1000_00 };
+    expect(applyRentReceived(partial, 1800_00, 700_00)).toEqual({
+      amountDueCents: 1700_00,
+      amountPaidCents: 1700_00,
+    });
+  });
+
+  it("rejects zero, negative and fractional cents", () => {
+    expect(() => applyRentReceived(null, 1000_00, 0)).toThrow();
+    expect(() => applyRentReceived(null, 1000_00, -5)).toThrow();
+    expect(() => applyRentReceived(null, 1000_00, 10.5)).toThrow();
   });
 });

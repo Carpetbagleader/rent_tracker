@@ -85,6 +85,7 @@ describe("propertyMonthCashFlow", () => {
       rentShortfallCents: 1600_00,
       mortgageCents: 2908_02,
       expensesCents: 550_00,
+      moneyOutCents: 3458_02,
       netCents: -1058_02,
       vacancyLossCents: 500_00, // 10 of 31 days of $1,550
     });
@@ -99,6 +100,7 @@ describe("propertyMonthCashFlow", () => {
       rentShortfallCents: 10,
       mortgageCents: 50,
       expensesCents: 20,
+      moneyOutCents: 70,
       netCents: net,
       vacancyLossCents: 5,
     });
@@ -109,6 +111,7 @@ describe("propertyMonthCashFlow", () => {
       rentShortfallCents: 20,
       mortgageCents: 100,
       expensesCents: 40,
+      moneyOutCents: 140,
       netCents: -10,
       vacancyLossCents: 10,
     });

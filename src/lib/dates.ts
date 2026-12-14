@@ -160,3 +160,9 @@ export function formatMonthKey(key: MonthKey): string {
     month: "long",
   }).format(start);
 }
+
+/** A number of months as "24 yr 9 mo" (rounded to the nearest month). */
+export function formatMonthsDuration(months: number): string {
+  const whole = Math.round(months);
+  return `${Math.floor(whole / 12)} yr ${whole % 12} mo`;
+}

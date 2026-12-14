@@ -117,3 +117,22 @@ export function overdueRent(
   }
   return result.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
 }
+
+/**
+ * Record money received for a lease's month. A second payment for the same month (e.g. the
+ * rest of a partial payment) adds to what was already received. The amount due is kept from
+ * the existing record, or taken from the lease's rent for a new one.
+ */
+export function applyRentReceived(
+  existing: { amountDueCents: number; amountPaidCents: number } | null,
+  leaseRentCents: number,
+  receivedCents: number,
+): { amountDueCents: number; amountPaidCents: number } {
+  if (!Number.isInteger(receivedCents) || receivedCents <= 0) {
+    throw new Error("Amount received must be a positive number of cents");
+  }
+  return {
+    amountDueCents: existing ? existing.amountDueCents : leaseRentCents,
+    amountPaidCents: (existing ? existing.amountPaidCents : 0) + receivedCents,
+  };
+}

@@ -9,7 +9,7 @@
 // day). An open period (endDate null) counts up to `asOf` (normally today), so the numbers
 // are "loss so far", not a forecast.
 
-import { daysInMonth, diffDays, maxDate, minDate, utcDate } from "@/lib/dates";
+import { addDays, daysInMonth, diffDays, maxDate, minDate, utcDate } from "@/lib/dates";
 
 export interface VacancyInterval {
   startDate: Date;
@@ -94,6 +94,20 @@ export function vacancyLossCents(
     }
   }
   return total;
+}
+
+/**
+ * What to do with the open vacancy when a unit becomes occupied on `today`: the last vacant
+ * day is yesterday. If the vacancy only started today (toggled by mistake, or same-day
+ * move-in), there was no vacant day at all, so the period should be deleted.
+ */
+export function closeVacancy(
+  startDate: Date,
+  today: Date,
+): { kind: "close"; endDate: Date } | { kind: "delete" } {
+  const lastVacantDay = addDays(today, -1);
+  if (lastVacantDay.getTime() < startDate.getTime()) return { kind: "delete" };
+  return { kind: "close", endDate: lastVacantDay };
 }
 
 export interface UnitVacancyInput {

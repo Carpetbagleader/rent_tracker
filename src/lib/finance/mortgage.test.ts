@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { utcDate } from "@/lib/dates";
 import {
   annualRateOn,
+  balanceGapCents,
   buildSchedule,
   mortgageSnapshot,
   nominalAnnualRateBps,
@@ -325,6 +326,7 @@ describe("mortgageSnapshot", () => {
     expect(snap.paymentCents).toBe(2908_02);
     expect(snap.annualRateBps).toBe(500);
     expect(snap.triggerRateBps).toBeNull();
+    expect(snap.triggerHeadroomBps).toBeNull();
     expect(snap.triggerRateHit).toBe(false);
     expect(snap.remainingAmortizationMonths).toBeCloseTo(297, 0);
   });
@@ -349,6 +351,7 @@ describe("mortgageSnapshot", () => {
     expect(snap.triggerRateHit).toBe(true);
     expect(snap.remainingAmortizationMonths).toBeNull();
     expect(snap.triggerRateBps).toBeLessThan(700);
+    expect(snap.triggerHeadroomBps).toBe(snap.triggerRateBps! - 700);
     expect(snap.nextPrincipalCents).toBeLessThan(0);
   });
 
@@ -374,5 +377,12 @@ describe("mortgageSnapshot", () => {
     expect(snap.annualRateBps).toBe(570);
     const rows = buildSchedule(adjustable, primeHistory, utcDate(2024, 7, 26));
     expect(snap.paymentCents).toBeLessThan(rows.at(-1)!.paymentCents);
+  });
+});
+
+describe("balanceGapCents", () => {
+  it("is estimated minus statement", () => {
+    expect(balanceGapCents(495_541_34, 497_350_00)).toBe(-1808_66);
+    expect(balanceGapCents(100_00, 100_00)).toBe(0);
   });
 });
