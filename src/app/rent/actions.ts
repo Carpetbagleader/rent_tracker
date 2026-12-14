@@ -5,7 +5,7 @@ import { failure, success, type ActionState } from "@/lib/action-state";
 import { formatMonthKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { ensureLease, ensureRentPayment, formId } from "@/lib/data/ownership";
-import { getCurrentPortfolioId } from "@/lib/data/portfolio";
+import { getEditablePortfolioId } from "@/lib/data/portfolio";
 import { applyRentReceived, leaseOwesRentFor } from "@/lib/finance/rent";
 import { formatCents } from "@/lib/money";
 import { markRentReceivedSchema, parseForm } from "@/lib/validation";
@@ -15,7 +15,7 @@ export async function markRentReceived(_: ActionState, formData: FormData): Prom
   const parsed = parseForm(markRentReceivedSchema, formData);
   if (!parsed.ok) return failure(parsed.errors, formData);
   const { leaseId, period, amountPaidCents, paidDate, method, reference } = parsed.data;
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   const lease = await ensureLease(portfolioId, leaseId);
   if (!leaseOwesRentFor(lease, period)) {
     return failure(
@@ -47,7 +47,7 @@ export async function markRentReceived(_: ActionState, formData: FormData): Prom
 /** Undo: remove the payment record for that lease and month. */
 export async function deleteRentPayment(formData: FormData): Promise<void> {
   const id = formId(formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureRentPayment(portfolioId, id);
   await db.rentPayment.delete({ where: { id } });
   revalidatePath("/", "layout");

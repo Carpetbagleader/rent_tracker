@@ -4,6 +4,11 @@
 
 export const ROLES = ["owner", "editor", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
+export const ROLE_LABELS: Record<Role, string> = {
+  owner: "Owner (everything, incl. members)",
+  editor: "Editor (can change data)",
+  viewer: "Viewer (read-only)",
+};
 
 export const UNIT_STATUSES = ["occupied", "vacant"] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];

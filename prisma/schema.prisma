@@ -22,12 +22,28 @@ model Portfolio {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
+  invites     Invite[]
   properties  Property[]
+}
+
+// An invitation for a Google account (by email) to join a portfolio with a role. Accepted the
+// first time that person signs in. Safe because Google verifies the email address.
+model Invite {
+  id          String    @id @default(cuid())
+  portfolioId String
+  email       String // lower-case
+  role        String // owner | editor | viewer
+  createdAt   DateTime  @default(now())
+  acceptedAt  DateTime?
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@unique([portfolioId, email])
 }
 
 model User {
   id          String       @id @default(cuid())
-  email       String       @unique
+  email       String       @unique // lower-case
+  authUserId  String?      @unique // Supabase Auth user id
   name        String?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt

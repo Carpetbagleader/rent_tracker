@@ -6,14 +6,14 @@ import { failure, success, type ActionState } from "@/lib/action-state";
 import { todayInTimeZone } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { ensureProperty, ensureUnit, formId } from "@/lib/data/ownership";
-import { getCurrentPortfolioId } from "@/lib/data/portfolio";
+import { getEditablePortfolioId } from "@/lib/data/portfolio";
 import { closeVacancy } from "@/lib/finance/vacancy";
 import { parseForm, unitSchema } from "@/lib/validation";
 
 export async function createUnit(_: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = parseForm(unitSchema, formData);
   if (!parsed.ok) return failure(parsed.errors, formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureProperty(portfolioId, parsed.data.propertyId);
   const today = todayInTimeZone();
   await db.unit.create({
@@ -34,7 +34,7 @@ export async function updateUnit(_: ActionState, formData: FormData): Promise<Ac
   const id = formId(formData);
   // Status is changed with the vacant/occupied toggle (which also records vacancy periods),
   // so the edit form keeps the current status.
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   const unit = await ensureUnit(portfolioId, id);
   formData.set("status", unit.status);
   const parsed = parseForm(unitSchema, formData);
@@ -55,7 +55,7 @@ export async function updateUnit(_: ActionState, formData: FormData): Promise<Ac
 /** Flip vacant <-> occupied and open or close the vacancy period to match. */
 export async function toggleUnitStatus(formData: FormData): Promise<void> {
   const id = formId(formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   const unit = await ensureUnit(portfolioId, id);
   const today = todayInTimeZone();
 
@@ -84,7 +84,7 @@ export async function toggleUnitStatus(formData: FormData): Promise<void> {
 
 export async function deleteUnit(formData: FormData): Promise<void> {
   const id = formId(formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureUnit(portfolioId, id);
   await db.unit.delete({ where: { id } });
   revalidatePath("/", "layout");

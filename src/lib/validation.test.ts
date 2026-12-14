@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { utcDate } from "./dates";
 import {
   expenseSchema,
+  inviteSchema,
   leaseSchema,
   mortgageSchema,
   parseForm,
@@ -224,5 +225,16 @@ describe("expenseSchema", () => {
       }),
     );
     expect(result.ok && result.data.recurring).toBe(false);
+  });
+});
+
+describe("inviteSchema", () => {
+  it("normalizes the email and checks the role", () => {
+    expect(inviteSchema.parse({ email: "  Kid@Gmail.COM ", role: "viewer" })).toEqual({
+      email: "kid@gmail.com",
+      role: "viewer",
+    });
+    expect(inviteSchema.safeParse({ email: "nope", role: "viewer" }).success).toBe(false);
+    expect(inviteSchema.safeParse({ email: "a@b.ca", role: "admin" }).success).toBe(false);
   });
 });

@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
+  // forbidden() for role checks (renders src/app/forbidden.tsx).
+  experimental: { authInterrupts: true },
   partialPrefetching: true,
   turbopack: {
     rules: {

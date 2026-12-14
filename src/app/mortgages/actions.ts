@@ -5,13 +5,13 @@ import { redirect } from "next/navigation";
 import { failure, success, type ActionState } from "@/lib/action-state";
 import { db } from "@/lib/db";
 import { ensureMortgage, ensureProperty, formId } from "@/lib/data/ownership";
-import { getCurrentPortfolioId } from "@/lib/data/portfolio";
+import { getEditablePortfolioId } from "@/lib/data/portfolio";
 import { mortgageSchema, parseForm } from "@/lib/validation";
 
 export async function createMortgage(_: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = parseForm(mortgageSchema, formData);
   if (!parsed.ok) return failure(parsed.errors, formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureProperty(portfolioId, parsed.data.propertyId);
   await db.mortgage.create({ data: parsed.data });
   revalidatePath("/", "layout");
@@ -22,7 +22,7 @@ export async function updateMortgage(_: ActionState, formData: FormData): Promis
   const id = formId(formData);
   const parsed = parseForm(mortgageSchema, formData);
   if (!parsed.ok) return failure(parsed.errors, formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureMortgage(portfolioId, id);
   await ensureProperty(portfolioId, parsed.data.propertyId);
   await db.mortgage.update({ where: { id }, data: parsed.data });
@@ -32,7 +32,7 @@ export async function updateMortgage(_: ActionState, formData: FormData): Promis
 
 export async function deleteMortgage(formData: FormData): Promise<void> {
   const id = formId(formData);
-  const portfolioId = await getCurrentPortfolioId();
+  const portfolioId = await getEditablePortfolioId();
   await ensureMortgage(portfolioId, id);
   await db.mortgage.delete({ where: { id } });
   revalidatePath("/", "layout");

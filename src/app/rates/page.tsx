@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { ActionForm, ConfirmButton, TextField } from "@/components/forms";
 import { Badge, Empty, Loading, Section } from "@/components/ui";
 import { RATE_SOURCE_LABELS, RATE_SOURCES } from "@/lib/constants";
@@ -7,6 +6,7 @@ import { asEnum } from "@/lib/data/mappers";
 import { formatDate, formatTimestamp } from "@/lib/dates";
 import { autoSyncPrimeRates, lastSyncRuns } from "@/lib/rates/sync";
 import { db } from "@/lib/db";
+import { requireAccess } from "@/lib/data/portfolio";
 import { formatBps } from "@/lib/money";
 import { deleteRate, refreshRates, saveRate } from "./actions";
 
@@ -43,7 +43,7 @@ export default function RatesPage() {
 }
 
 async function SyncStatus() {
-  await connection();
+  await requireAccess("viewer");
   await autoSyncPrimeRates();
   const { lastSuccess, lastAttempt } = await lastSyncRuns();
   const failed = lastAttempt && lastAttempt.status === "error";
@@ -72,7 +72,7 @@ async function SyncStatus() {
 }
 
 async function RateList() {
-  await connection();
+  await requireAccess("viewer");
   const rates = await db.rateHistory.findMany({ orderBy: { effectiveDate: "desc" } });
   return (
     <Section title="History">

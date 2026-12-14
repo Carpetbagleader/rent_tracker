@@ -78,6 +78,7 @@ async function main() {
     await db.mortgage.deleteMany();
     await db.unit.deleteMany();
     await db.property.deleteMany();
+    await db.invite.deleteMany();
     await db.membership.deleteMany();
     await db.user.deleteMany();
     await db.portfolio.deleteMany();

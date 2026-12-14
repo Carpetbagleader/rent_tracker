@@ -2,6 +2,7 @@
 // values (money -> integer cents, percent -> basis points, dates -> UTC midnight) or errors.
 import { z } from "zod";
 import {
+  ROLES,
   COMPOUNDING,
   DEFAULT_COMPOUNDING,
   EXPENSE_CATEGORIES,
@@ -261,6 +262,20 @@ export const expenseSchema = z.object({
 export const rateSchema = z.object({
   effectiveDate: dateOnly("Effective date"),
   primeRateBps: percent("Prime rate"),
+});
+
+export const inviteSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address (the Google account they'll sign in with)")),
+  role: z.enum(ROLES, "Choose a role"),
+});
+
+export const memberRoleSchema = z.object({
+  id: id("member"),
+  role: z.enum(ROLES, "Choose a role"),
 });
 
 // ---------- FormData parsing ----------
