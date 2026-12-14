@@ -238,76 +238,86 @@ async function PropertyContent({
           const badge = currentStatus ? rentBadge(currentStatus) : null;
           return (
             <Section key={u.id} title={u.name}>
-              {/* 1. Summary strip */}
-              <dl className="grid grid-cols-2 gap-3 rounded-md bg-slate-50 p-3 sm:grid-cols-4">
-                <Fact label="Status">
-                  {u.status === "vacant" ? (
-                    <>
-                      <Badge tone="red">Vacant</Badge>
-                      {openVacancy && (
-                        <div className="text-xs text-slate-500">
-                          since {formatDate(openVacancy.startDate)}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <Badge tone="green">Occupied</Badge>
-                  )}
-                </Fact>
-                <Fact label="Tenant">
-                  {current ? (
-                    <span className="font-medium">{current.tenantName}</span>
-                  ) : (
-                    <span className="text-slate-500">No tenant</span>
-                  )}
-                </Fact>
-                <Fact label="Rent / month">
-                  <Money cents={unitRent.cents} />
-                  {unitRent.kind === "market" && (
-                    <div className="text-xs text-slate-500">market</div>
-                  )}
-                </Fact>
-                <Fact label={formatMonthKey(month)}>
-                  {badge && currentStatus ? (
-                    <>
-                      <Badge tone={badge.tone}>{badge.label}</Badge>
-                      {currentStatus.outstandingCents > 0 && (
-                        <div className="text-xs text-slate-500">
-                          <Money cents={currentStatus.outstandingCents} /> owing
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-slate-500">Nothing owed</span>
-                  )}
-                </Fact>
-              </dl>
-
-              {/* 2. Tenant */}
-              <div className="mt-5">
-                <SubHeading>Tenant</SubHeading>
-                {current ? (
-                  <LeasePanel
-                    lease={current}
-                    unitChoices={unitChoices}
-                    canEdit={canEdit}
-                    backTo={backTo}
-                  />
-                ) : (
-                  <div className="rounded-md border border-dashed border-slate-300 p-3 text-sm text-slate-500">
-                    No tenant for {formatMonthKey(month)}.
-                    {canEdit && (
-                      <Drawer label="+ Add lease">
-                        <ActionForm action={createLease} submitLabel="Add lease">
-                          <LeaseFields units={[]} fixedUnitId={u.id} />
-                        </ActionForm>
-                      </Drawer>
+              {/* 1. Summary: status, tenant, rent, this month, lease, with lease buttons */}
+              <div className="rounded-md bg-slate-50 p-3">
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Fact label="Status">
+                    {u.status === "vacant" ? (
+                      <>
+                        <Badge tone="red">Vacant</Badge>
+                        {openVacancy && (
+                          <div className="text-xs text-slate-500">
+                            since {formatDate(openVacancy.startDate)}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <Badge tone="green">Occupied</Badge>
                     )}
-                  </div>
-                )}
+                  </Fact>
+                  <Fact label="Tenant">
+                    {current ? (
+                      <>
+                        <span className="font-medium">{current.tenantName}</span>
+                        {current.tenantEmail && (
+                          <div className="text-xs break-all text-slate-500">
+                            {current.tenantEmail}
+                          </div>
+                        )}
+                        {current.tenantPhone && (
+                          <div className="text-xs text-slate-500">{current.tenantPhone}</div>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-slate-500">No tenant</span>
+                    )}
+                  </Fact>
+                  <Fact label="Rent / month">
+                    <Money cents={unitRent.cents} />
+                    <div className="text-xs text-slate-500">
+                      {current ? `due day ${current.dueDay}` : "market"}
+                    </div>
+                  </Fact>
+                  <Fact label={formatMonthKey(month)}>
+                    {badge && currentStatus ? (
+                      <>
+                        <Badge tone={badge.tone}>{badge.label}</Badge>
+                        {currentStatus.outstandingCents > 0 && (
+                          <div className="text-xs text-slate-500">
+                            <Money cents={currentStatus.outstandingCents} /> owing
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-slate-500">Nothing owed</span>
+                    )}
+                  </Fact>
+                  {current && (
+                    <Fact label="Lease" className="col-span-2 sm:col-span-4">
+                      {formatDate(current.startDate)} -{" "}
+                      {current.endDate ? formatDate(current.endDate) : "month-to-month"}
+                      {current.rentTrackedFrom && (
+                        <div className="text-xs text-slate-500">
+                          Rent tracked from {formatDate(current.rentTrackedFrom)}; earlier months
+                          count as paid.
+                        </div>
+                      )}
+                    </Fact>
+                  )}
+                </dl>
+                {canEdit &&
+                  (current ? (
+                    <LeaseActions lease={current} unitChoices={unitChoices} backTo={backTo} />
+                  ) : (
+                    <Drawer label="+ Add lease" className="mt-3">
+                      <ActionForm action={createLease} submitLabel="Add lease">
+                        <LeaseFields units={[]} fixedUnitId={u.id} />
+                      </ActionForm>
+                    </Drawer>
+                  ))}
               </div>
 
-              {/* 3. Rent */}
+              {/* 2. Rent */}
               {rentRows.length > 0 && (
                 <div className="mt-5">
                   <SubHeading>Rent for {formatMonthKey(month)}</SubHeading>
@@ -330,7 +340,7 @@ async function PropertyContent({
                 </div>
               )}
 
-              {/* 4. Lease history */}
+              {/* 3. Lease history */}
               {history.length > 0 && (
                 <details className="mt-5">
                   <summary className="cursor-pointer select-none">
@@ -352,7 +362,7 @@ async function PropertyContent({
                 </details>
               )}
 
-              {/* 5. Unit toolbar */}
+              {/* 4. Unit toolbar */}
               {canEdit && (
                 <Toolbar
                   right={
@@ -590,27 +600,40 @@ function LeasePanel({
           Rent tracked from {formatDate(l.rentTrackedFrom)}; earlier months count as paid.
         </p>
       )}
-      {canEdit && (
-        <Toolbar
-          right={
-            <ConfirmButton
-              action={deleteLease}
-              fields={{ id: l.id }}
-              label="Delete lease"
-              className="btn-danger !px-2 !py-1 !text-xs"
-              confirm={`Delete ${l.tenantName}'s lease and its rent payments?`}
-            />
-          }
-        >
-          <Drawer label="Edit lease" className={DRAWER_IN_TOOLBAR}>
-            <ActionForm action={updateLease} submitLabel="Save lease">
-              <HiddenField name="id" value={l.id} />
-              {backTo}
-              <LeaseFields units={unitChoices} defaults={l} />
-            </ActionForm>
-          </Drawer>
-        </Toolbar>
-      )}
+      {canEdit && <LeaseActions lease={l} unitChoices={unitChoices} backTo={backTo} />}
     </div>
+  );
+}
+
+/** Edit lease (left) and Delete lease (right), as a toolbar row. */
+function LeaseActions({
+  lease: l,
+  unitChoices,
+  backTo,
+}: {
+  lease: LeaseDefaults & { id: string };
+  unitChoices: { value: string; label: string }[];
+  backTo: ReactNode;
+}) {
+  return (
+    <Toolbar
+      right={
+        <ConfirmButton
+          action={deleteLease}
+          fields={{ id: l.id }}
+          label="Delete lease"
+          className="btn-danger !px-2 !py-1 !text-xs"
+          confirm={`Delete ${l.tenantName}'s lease and its rent payments?`}
+        />
+      }
+    >
+      <Drawer label="Edit lease" className={DRAWER_IN_TOOLBAR}>
+        <ActionForm action={updateLease} submitLabel="Save lease">
+          <HiddenField name="id" value={l.id} />
+          {backTo}
+          <LeaseFields units={unitChoices} defaults={l} />
+        </ActionForm>
+      </Drawer>
+    </Toolbar>
   );
 }

@@ -168,9 +168,10 @@ place (forms stay folded until you tap Edit or Add; Edit/Delete buttons sit at t
 each card):
 
 - **Details**, and **the month's numbers** (with month arrows).
-- **One card per unit:** a summary strip (status, tenant, rent, this month's rent status), the
-  tenant's lease, rent for the month (Mark rent received / Undo), lease history, and the unit's
-  buttons (Edit unit, Add another lease, Mark vacant/occupied, Delete).
+- **One card per unit:** one summary box (status, tenant and contact, rent and due day, this
+  month's rent status, lease dates, with Edit lease / Delete lease), then rent for the month
+  (Mark rent received / Undo), lease history, and the unit's buttons (Edit unit, Add another
+  lease, Mark vacant/occupied, Delete).
 - **Add a unit**, **Mortgages**, **Expenses**, and **Delete property**.
 
 Viewers see the page without any edit buttons. The Properties tab shows each house's rent per
