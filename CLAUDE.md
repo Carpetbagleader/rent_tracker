@@ -6,12 +6,26 @@ most training data; read `node_modules/next/dist/docs/` before using an unfamili
 ## Stack
 
 - Next.js 16 (App Router, TypeScript strict, `cacheComponents` on), Tailwind CSS 4, Zod, Vitest.
-- Prisma 7 + SQLite via the `better-sqlite3` driver adapter. No Docker, no extra installs:
+- Prisma 7 + Postgres via the `pg` driver adapter. Local dev uses `prisma dev` (Prisma's local
+  Postgres, no Docker; `npm run dev` starts it). Production: Supabase Postgres on Vercel.
   `npm install` + `npm run dev` must be enough on Windows.
+- Auth: Supabase Auth, Google sign-in only. Every page and Server Action checks access via
+  `src/lib/data/portfolio.ts` (`requireAccess` / `getEditablePortfolioId`); `src/proxy.ts` is
+  only the first gate. Local-only test login: `DEV_LOGIN_EMAIL` (dev server + local DB only).
 - Config is env-based (`DATABASE_URL`, `APP_TIMEZONE` in `.env`; `.env.example` is committed).
 - Schema must stay Postgres-friendly (Milestone 5 moves to Supabase Postgres): no SQLite-only
   features. "Enum" columns are plain strings; the allowed values live once in
   `src/lib/constants.ts` and are validated with Zod.
+
+## Database changes
+
+- `prisma migrate dev` refuses to run non-interactively here. Create a migration with
+  `npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --script`
+  into a new `prisma/migrations/<timestamp>_<name>/migration.sql`, then `npx prisma migrate deploy`.
+- Every new table needs `ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` in its migration
+  (Supabase's public REST API would otherwise expose it). `schema-security.test.ts` enforces it.
+- Vercel runs `prisma migrate deploy` on every build (`vercel-build`), against the live database.
+- The seed script only runs against localhost; never point it at Supabase.
 
 ## Money and dates
 

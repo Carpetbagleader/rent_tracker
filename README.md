@@ -18,22 +18,25 @@ git clone https://github.com/Carpetbagleader/rent_tracker.git
 cd rent_tracker
 npm install
 copy .env.example .env
-npx prisma migrate dev
+npm run db:start
+npx prisma migrate deploy
 npm run db:seed
 npm run dev
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3000>. Locally you're signed in automatically as a test owner
+(`DEV_LOGIN_EMAIL` in `.env`); this only works on your own computer.
 
 What each step does:
 
-| Command                  | What it does                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------ |
-| `npm install`            | Downloads the libraries and generates the database client (`prisma generate`). |
-| `copy .env.example .env` | Creates your local settings file (`.env` is never committed to Git).           |
-| `npx prisma migrate dev` | Creates the SQLite database file `dev.db` with all the tables.                 |
-| `npm run db:seed`        | Fills it with **fake** sample data (3 houses). Skips if data already exists.   |
-| `npm run dev`            | Starts the app at http://localhost:3000. Stop it with `Ctrl+C`.                |
+| Command                     | What it does                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `npm install`               | Downloads the libraries and generates the database client (`prisma generate`). |
+| `copy .env.example .env`    | Creates your local settings file (`.env` is never committed to Git).           |
+| `npm run db:start`          | Starts a local Postgres database (Prisma's `prisma dev`; no Docker needed).    |
+| `npx prisma migrate deploy` | Creates all the tables in that local database.                                 |
+| `npm run db:seed`           | Fills it with **fake** sample data (3 houses). Skips if data already exists.   |
+| `npm run dev`               | Starts the app at http://localhost:3000. Stop it with `Ctrl+C`.                |
 
 Next time, just `cd rent_tracker` and `npm run dev`.
 
@@ -55,6 +58,21 @@ file somewhere safe while the app is stopped.
 | `npm run build`      | Production build (also type-checks).                       |
 | `npm run db:studio`  | Opens Prisma Studio, a spreadsheet-like view of the data.  |
 | `npm run db:migrate` | After changing `prisma/schema.prisma`: create a migration. |
+
+## The live site
+
+- **Address:** https://rent-tracker-ashen.vercel.app (hosted free on Vercel; database and
+  sign-in on Supabase's free plan).
+- **Updates:** every push to `main` on GitHub redeploys automatically. Database changes
+  (migrations) are applied during the deploy.
+- **Settings** live in Vercel (Project, Settings, Environment Variables), never in Git:
+  the Supabase values (added by the Vercel integration) and `OWNER_EMAILS`.
+- **Sign-in:** Google only. The owner's Gmail (`OWNER_EMAILS`) becomes owner on first sign-in;
+  everyone else needs an invite from the Members page.
+- **Security:** every table has row level security turned on with no policies, so Supabase's
+  public REST API can't read anything; only the app's server reaches the data.
+- **Free plan note:** Supabase pauses a free project after about a week without use. Un-pause
+  it from the Supabase dashboard; no data is lost.
 
 ## How it's organised
 
