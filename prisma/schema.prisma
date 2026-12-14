@@ -175,3 +175,18 @@ model VacancyPeriod {
 
   @@index([unitId])
 }
+
+// One row per attempt to fetch rates from an outside source (e.g. the Bank of Canada), so we
+// can throttle automatic refreshes and show when rates were last updated and what changed.
+model SyncRun {
+  id         String    @id @default(cuid())
+  source     String // bank_of_canada
+  trigger    String // auto | manual | cron
+  status     String // running | success | error
+  message    String?
+  changes    Int       @default(0) // rate rows added or updated
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([source, startedAt])
+}

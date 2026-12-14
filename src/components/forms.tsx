@@ -25,11 +25,13 @@ export function ActionForm({
   action,
   children,
   submitLabel,
+  pendingLabel,
   className = "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
-  children: ReactNode;
+  children?: ReactNode;
   submitLabel: string;
+  pendingLabel?: string;
   className?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, { ok: false, errors: {} });
@@ -46,7 +48,7 @@ export function ActionForm({
         {state.errors._form && <p className="text-sm text-red-700">{state.errors._form}</p>}
         <div className="flex items-center gap-3">
           <button type="submit" className="btn" disabled={pending}>
-            {pending ? "Saving..." : submitLabel}
+            {pending ? (pendingLabel ?? "Saving...") : submitLabel}
           </button>
           {state.ok && state.message && (
             <span className="text-sm text-emerald-700" role="status">

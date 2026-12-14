@@ -1,5 +1,7 @@
 import "server-only";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
+import { autoSyncPrimeRates } from "@/lib/rates/sync";
 import { monthBounds, monthKeyOf, todayInTimeZone, type MonthKey } from "@/lib/dates";
 import {
   propertyMonthCashFlow,
@@ -7,6 +9,7 @@ import {
   type CashFlowTotals,
   type PropertyMonthCashFlow,
 } from "@/lib/finance/cashflow";
+import { renewalReminders, type RenewalReminder } from "@/lib/finance/renewal";
 import { overdueRent, type RentStatus } from "@/lib/finance/rent";
 import { summarizeVacancyLoss } from "@/lib/finance/vacancy";
 import { toMortgageTerms } from "./mappers";
@@ -19,9 +22,18 @@ export interface DashboardData {
   rows: (PropertyMonthCashFlow & { propertyName: string; error: string | null })[];
   overdue: (RentStatus & { tenantName: string; unitName: string; propertyName: string })[];
   vacantUnits: { id: string; name: string; propertyName: string; lossCents: number }[];
+  renewals: (RenewalReminder<{ id: string; lender: string; termEnd: Date }> & {
+    propertyName: string;
+  })[];
 }
 
+/**
+ * Prime rate history for mortgage math. Fetches fresh rates from the Bank of Canada first when
+ * they're due (at most every 12 hours), so opening the app is enough to stay current.
+ */
 export async function loadPrimeHistory() {
+  await connection();
+  await autoSyncPrimeRates();
   return db.rateHistory.findMany({
     select: { effectiveDate: true, primeRateBps: true },
     orderBy: { effectiveDate: "asc" },
@@ -52,6 +64,7 @@ export async function loadDashboard(requestedMonth: MonthKey | null): Promise<Da
   const rows: DashboardData["rows"] = [];
   const overdue: DashboardData["overdue"] = [];
   const vacancyInputs = [];
+  const renewals: DashboardData["renewals"] = [];
 
   for (const p of properties) {
     const leases = p.units.flatMap((u) => u.leases);
@@ -77,6 +90,10 @@ export async function loadDashboard(requestedMonth: MonthKey | null): Promise<Da
         propertyName: p.name,
         error: error instanceof Error ? error.message : String(error),
       });
+    }
+
+    for (const r of renewalReminders(p.mortgages, today)) {
+      renewals.push({ ...r, propertyName: p.name });
     }
 
     for (const u of p.units) {
@@ -113,5 +130,14 @@ export async function loadDashboard(requestedMonth: MonthKey | null): Promise<Da
     }));
 
   overdue.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
-  return { month, today, totals: totalCashFlow(rows, month), rows, overdue, vacantUnits };
+  renewals.sort((a, b) => a.daysLeft - b.daysLeft);
+  return {
+    month,
+    today,
+    totals: totalCashFlow(rows, month),
+    rows,
+    overdue,
+    vacantUnits,
+    renewals,
+  };
 }

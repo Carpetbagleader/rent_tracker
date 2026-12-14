@@ -5,6 +5,7 @@ import { failure, success, type ActionState } from "@/lib/action-state";
 import { db } from "@/lib/db";
 import { formId } from "@/lib/data/ownership";
 import { formatBps } from "@/lib/money";
+import { syncPrimeRates } from "@/lib/rates/sync";
 import { parseForm, rateSchema } from "@/lib/validation";
 
 // The prime rate is shared by everyone, so it isn't scoped to a portfolio.
@@ -27,4 +28,11 @@ export async function deleteRate(formData: FormData): Promise<void> {
   const id = formId(formData);
   await db.rateHistory.delete({ where: { id } });
   revalidatePath("/", "layout");
+}
+
+export async function refreshRates(): Promise<ActionState> {
+  const result = await syncPrimeRates("manual");
+  revalidatePath("/", "layout");
+  if (!result.ok) return failure({ _form: `Couldn't reach the Bank of Canada: ${result.message}` });
+  return success(result.message);
 }

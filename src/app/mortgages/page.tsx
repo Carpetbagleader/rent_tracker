@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, ConfirmButton } from "@/components/forms";
+import { renewalLabel, renewalReminders } from "@/lib/finance/renewal";
 import { Badge, Empty, Loading, Money, Section } from "@/components/ui";
 import {
   COMPOUNDING_LABELS,
@@ -51,6 +52,7 @@ async function MortgagesContent() {
     loadPrimeHistory(),
     propertyOptions(portfolioId),
   ]);
+  const renewals = new Map(renewalReminders(mortgages, today).map((r) => [r.mortgage.id, r]));
 
   return (
     <>
@@ -107,6 +109,11 @@ async function MortgagesContent() {
               <span className="text-slate-500">
                 Term {formatDate(m.termStart)} - {formatDate(m.termEnd)}
               </span>
+              {renewals.has(m.id) && (
+                <Badge tone={renewals.get(m.id)!.overdue ? "red" : "amber"}>
+                  {renewalLabel(renewals.get(m.id)!)}
+                </Badge>
+              )}
             </div>
 
             {error && <p className="text-sm text-red-700">Can&apos;t calculate: {error}</p>}

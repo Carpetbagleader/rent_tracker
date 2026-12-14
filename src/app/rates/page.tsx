@@ -2,20 +2,27 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ActionForm, ConfirmButton, TextField } from "@/components/forms";
 import { Badge, Empty, Loading, Section } from "@/components/ui";
-import { formatDate } from "@/lib/dates";
+import { RATE_SOURCE_LABELS, RATE_SOURCES } from "@/lib/constants";
+import { asEnum } from "@/lib/data/mappers";
+import { formatDate, formatTimestamp } from "@/lib/dates";
+import { autoSyncPrimeRates, lastSyncRuns } from "@/lib/rates/sync";
 import { db } from "@/lib/db";
 import { formatBps } from "@/lib/money";
-import { deleteRate, saveRate } from "./actions";
+import { deleteRate, refreshRates, saveRate } from "./actions";
 
 export default function RatesPage() {
   return (
     <>
       <h1 className="page-title">Prime rate history</h1>
       <p className="mb-4 max-w-3xl text-sm text-slate-600">
-        Variable mortgages use the prime rate in effect on each payment date. For now, enter changes
-        by hand; Milestone 2 will fetch them automatically from the Bank of Canada. The seeded
-        history is sample data: check it against your lender before relying on it.
+        Variable mortgages use the prime rate in effect on each payment date. Rates are fetched
+        automatically from the Bank of Canada when you open the app (at most every 12 hours). Their
+        data is weekly, so a change shows up on the Wednesday after it happened; if your lender
+        changed on a different date, add a manual entry. Manual entries are never overwritten.
       </p>
+      <Suspense fallback={<Loading />}>
+        <SyncStatus />
+      </Suspense>
       <Section title="Add or correct a rate">
         <ActionForm action={saveRate} submitLabel="Save rate">
           <TextField name="effectiveDate" label="Effective date" type="date" required />
@@ -32,6 +39,35 @@ export default function RatesPage() {
         <RateList />
       </Suspense>
     </>
+  );
+}
+
+async function SyncStatus() {
+  await connection();
+  await autoSyncPrimeRates();
+  const { lastSuccess, lastAttempt } = await lastSyncRuns();
+  const failed = lastAttempt && lastAttempt.status === "error";
+  return (
+    <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div>
+        <p>
+          Bank of Canada:{" "}
+          {lastSuccess ? (
+            <>
+              last checked {formatTimestamp(lastSuccess.startedAt)} ({lastSuccess.message})
+            </>
+          ) : (
+            "not fetched yet"
+          )}
+        </p>
+        {failed && (
+          <p className="mt-1 text-red-700">
+            Last attempt failed {formatTimestamp(lastAttempt.startedAt)}: {lastAttempt.message}
+          </p>
+        )}
+      </div>
+      <ActionForm action={refreshRates} submitLabel="Refresh now" pendingLabel="Checking..." />
+    </div>
   );
 }
 
@@ -59,7 +95,7 @@ async function RateList() {
                   {formatDate(r.effectiveDate)} {i === 0 && <Badge tone="green">current</Badge>}
                 </td>
                 <td className="num">{formatBps(r.primeRateBps)}</td>
-                <td>{r.source}</td>
+                <td>{RATE_SOURCE_LABELS[asEnum(RATE_SOURCES, r.source, "rate source")]}</td>
                 <td className="text-right">
                   <ConfirmButton
                     action={deleteRate}

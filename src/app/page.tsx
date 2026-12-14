@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { renewalLabel } from "@/lib/finance/renewal";
 import { Badge, Empty, Loading, Money, Section } from "@/components/ui";
 import { formatDate, formatMonthKey, monthKeyOf, parseMonthKey, shiftMonthKey } from "@/lib/dates";
 import { loadDashboard } from "@/lib/data/dashboard";
@@ -21,7 +22,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   const { month: requested } = await searchParams;
   // Validate the month from the URL; anything odd falls back to the current month.
   const data = await loadDashboard(requested && parseMonthKey(requested) ? requested : null);
-  const { month, today, totals, rows, overdue, vacantUnits } = data;
+  const { month, today, totals, rows, overdue, vacantUnits, renewals } = data;
   const isCurrent = month === monthKeyOf(today);
 
   return (
@@ -161,6 +162,23 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           </div>
         )}
       </Section>
+
+      {renewals.length > 0 && (
+        <Section title="Mortgage renewals coming up">
+          <ul className="space-y-1 text-sm">
+            {renewals.map((r) => (
+              <li key={r.mortgage.id}>
+                <Badge tone={r.overdue ? "red" : "amber"}>{renewalLabel(r)}</Badge>{" "}
+                <span className="font-medium">{r.propertyName}</span> - {r.mortgage.lender} (term
+                ends {formatDate(r.mortgage.termEnd)}).{" "}
+                <Link href="/mortgages" className="underline">
+                  Review
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Overdue rent">

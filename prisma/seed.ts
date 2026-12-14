@@ -81,6 +81,7 @@ async function main() {
     await db.user.deleteMany();
     await db.portfolio.deleteMany();
     await db.rateHistory.deleteMany();
+    await db.syncRun.deleteMany();
   }
 
   const today = todayInTimeZone();
@@ -122,9 +123,10 @@ async function main() {
   await db.vacancyPeriod.create({
     data: { unitId: mapleBasement.id, startDate: addDays(lastMonthStart, 14), endDate: null },
   });
+  // 5-year term that renews about 3 months from now, so the renewal reminder shows.
   const mapleTermStart = addMonthsClamped(
     utcDate(today.getUTCFullYear(), today.getUTCMonth() + 1, 1),
-    -26,
+    -57,
   );
   const mapleTerms: MortgageTerms = {
     type: "fixed",

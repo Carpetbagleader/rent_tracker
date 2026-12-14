@@ -74,3 +74,8 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
 
 export const RATE_SOURCES = ["manual", "seed", "bank_of_canada"] as const;
 export type RateSource = (typeof RATE_SOURCES)[number];
+export const RATE_SOURCE_LABELS: Record<RateSource, string> = {
+  manual: "Manual",
+  seed: "Sample data",
+  bank_of_canada: "Bank of Canada",
+};
