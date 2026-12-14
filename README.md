@@ -27,8 +27,8 @@ Then open <http://localhost:3000>.
 
 What each step does:
 
-| Command                  | What it does                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------- |
+| Command                  | What it does                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------ |
 | `npm install`            | Downloads the libraries and generates the database client (`prisma generate`). |
 | `copy .env.example .env` | Creates your local settings file (`.env` is never committed to Git).           |
 | `npx prisma migrate dev` | Creates the SQLite database file `dev.db` with all the tables.                 |
@@ -45,8 +45,8 @@ file somewhere safe while the app is stopped.
 
 ## Useful commands
 
-| Command              | Purpose                                                   |
-| -------------------- | --------------------------------------------------------- |
+| Command              | Purpose                                                    |
+| -------------------- | ---------------------------------------------------------- |
 | `npm test`           | Run the unit tests (all the money math is tested).         |
 | `npm run test:watch` | Re-run tests as you edit.                                  |
 | `npm run typecheck`  | TypeScript type check (`tsc --noEmit`).                    |
@@ -66,6 +66,11 @@ src/lib/finance/          ALL money math (pure functions + tests)
   vacancy.ts              vacancy loss, prorated by day
   rent.ts                 expected / received / overdue rent
   cashflow.ts             monthly cash flow per property and in total
+  renewal.ts              renewal reminders (term ends within 120 days)
+src/lib/rates/            prime rate from the Bank of Canada
+  bank-of-canada.ts       Valet API client (series V80691311)
+  sync-plan.ts            pure merge/throttle rules (tested)
+  sync.ts                 applies a sync to the database, logs it in SyncRun
 src/lib/money.ts          parse/format dollars <-> integer cents
 src/lib/dates.ts          calendar dates, months, Toronto "today"
 src/lib/validation.ts     Zod schemas for every form
@@ -109,6 +114,31 @@ Rules the code follows (see `CLAUDE.md`):
 Hand-checked example (also in `mortgage.test.ts`): $500,000 at 5% fixed, 25 years, monthly =
 **$2,908.02**, matching Canadian bank calculators.
 
+## Prime rate from the Bank of Canada
+
+- Source: the Bank of Canada **Valet API** (public, no key), series **`V80691311`** "Prime
+  rate". Verified by querying the API on 2026-12-14: it's the current weekly series
+  (`V121796` returns the same data; `V122495` is a monthly series that stopped in 2019).
+- **When it runs:** automatically whenever the app is opened (dashboard, Mortgages or Prime
+  rate page), at most once every **12 hours** (or once an hour after a failure, so a down API
+  isn't hammered). There are no logins yet; when Milestone 3 adds them, the same call runs at
+  sign-in. The **Refresh now** button on the Prime rate page runs it on demand. Every attempt
+  is logged in the `SyncRun` table and the last result is shown on that page.
+- **What it stores:** only the dates where prime changed, from 30 days before your oldest
+  variable mortgage (at least 2 years back). Sample (seed) rows in that range are replaced;
+  older sample rows stay. Variable mortgage figures recalculate from the history on every page
+  load, so a new rate shows up everywhere right away.
+- **Manual entries win:** a rate you enter by hand is never overwritten. The Bank's data is
+  weekly (Wednesdays), so a change appears up to a week after the real date; if your lender's
+  exact change date matters, enter it manually.
+- If the Bank can't be reached, the app keeps working with the rates it already has and shows
+  the error on the Prime rate page.
+
+## Renewal reminders
+
+Mortgages whose term ends within **120 days** (or has already ended) show a "Renews in N days"
+badge on the Mortgages page and a list on the dashboard.
+
 ## Other assumptions
 
 - **Vacancy loss** = market rent x vacant days / days in that month, per month. A vacancy runs
@@ -121,6 +151,5 @@ Hand-checked example (also in `mortgage.test.ts`): $500,000 at 5% fixed, 25 year
 
 ## Coming next
 
-See `PLAN.md`: Bank of Canada prime-rate fetching (Milestone 2), family logins and roles
-(Milestone 3), e-Transfer matching (Milestone 4), and deployment to Vercel + Supabase
+See `PLAN.md`: family logins and roles (Milestone 3), e-Transfer matching (Milestone 4), and deployment to Vercel + Supabase
 (Milestone 5).
