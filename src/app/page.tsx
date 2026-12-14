@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportLinks } from "@/components/export-links";
 import { Suspense, type ReactNode } from "react";
 import { renewalLabel } from "@/lib/finance/renewal";
 import { Badge, Empty, Loading, Money, Section } from "@/components/ui";
@@ -41,6 +42,9 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         )}
         <span className="ml-auto text-xs text-slate-500">Today: {formatDate(today)} (Toronto)</span>
+      </div>
+      <div className="mb-4">
+        <ExportLinks month={month} />
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

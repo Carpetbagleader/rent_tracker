@@ -4,13 +4,11 @@ import { db } from "@/lib/db";
 import { autoSyncPrimeRates } from "@/lib/rates/sync";
 import { monthBounds, monthKeyOf, todayInTimeZone, type MonthKey } from "@/lib/dates";
 import {
-  propertyMonthCashFlow,
+  propertyMonthRow,
   totalCashFlow,
   type CashFlowTotals,
-  type PropertyMonthInput,
   type PropertyMonthCashFlow,
 } from "@/lib/finance/cashflow";
-import type { PrimeRatePoint } from "@/lib/finance/mortgage";
 import { renewalReminders, type RenewalReminder } from "@/lib/finance/renewal";
 import { overdueRent, type RentStatus } from "@/lib/finance/rent";
 import { summarizeVacancyLoss } from "@/lib/finance/vacancy";
@@ -47,26 +45,7 @@ export async function loadPrimeHistory() {
   });
 }
 
-/**
- * One property's cash flow for a month. If its mortgage math fails (e.g. a variable mortgage
- * with no prime rate on file), the row is computed without mortgages and carries the error, so
- * one bad record doesn't hide everything else.
- */
-export function propertyMonthRow(
-  input: PropertyMonthInput,
-  month: MonthKey,
-  primeHistory: readonly PrimeRatePoint[],
-  today: Date,
-): PropertyMonthCashFlow & { error: string | null } {
-  try {
-    return { ...propertyMonthCashFlow(input, month, primeHistory, today), error: null };
-  } catch (error) {
-    return {
-      ...propertyMonthCashFlow({ ...input, mortgages: [] }, month, primeHistory, today),
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
-}
+export { propertyMonthRow };
 
 /** Load everything the dashboard shows for a month (null = the current month in Toronto). */
 export async function loadDashboard(requestedMonth: MonthKey | null): Promise<DashboardData> {

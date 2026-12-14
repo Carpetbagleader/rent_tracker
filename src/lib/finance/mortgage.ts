@@ -245,6 +245,16 @@ export function buildSchedule(
   return rows;
 }
 
+/** The scheduled payments with a payment date in [start, end] (inclusive). */
+export function paymentsBetween(
+  terms: MortgageTerms,
+  history: readonly PrimeRatePoint[],
+  start: Date,
+  end: Date,
+): ScheduleRow[] {
+  return buildSchedule(terms, history, end).filter((row) => row.date.getTime() >= start.getTime());
+}
+
 /** Total mortgage payments with a payment date in [start, end] (inclusive). */
 export function paymentsBetweenCents(
   terms: MortgageTerms,
@@ -252,9 +262,10 @@ export function paymentsBetweenCents(
   start: Date,
   end: Date,
 ): number {
-  return buildSchedule(terms, history, end)
-    .filter((row) => row.date.getTime() >= start.getTime())
-    .reduce((total, row) => total + row.paymentCents, 0);
+  return paymentsBetween(terms, history, start, end).reduce(
+    (total, row) => total + row.paymentCents,
+    0,
+  );
 }
 
 /**

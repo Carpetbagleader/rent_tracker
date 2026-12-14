@@ -22,23 +22,37 @@ export interface ExpenseInput {
   recurring: boolean;
 }
 
-/** Expenses falling in a month: one-off expenses dated in it plus active recurring ones. */
-export function expensesForMonthCents(expenses: readonly ExpenseInput[], month: MonthKey): number {
+/**
+ * Each expense falling in a month, with the date it falls on: one-off expenses dated in it,
+ * plus active recurring ones (on the same day each month, clamped to month end).
+ */
+export function expenseOccurrencesInMonth<T extends ExpenseInput>(
+  expenses: readonly T[],
+  month: MonthKey,
+): { expense: T; date: Date }[] {
   const { start, end } = monthBounds(month);
-  let total = 0;
+  const result: { expense: T; date: Date }[] = [];
   for (const e of expenses) {
     if (!e.recurring) {
       if (e.date.getTime() >= start.getTime() && e.date.getTime() <= end.getTime()) {
-        total += e.amountCents;
+        result.push({ expense: e, date: e.date });
       }
       continue;
     }
     const occurrence = dueDateInMonth(month, e.date.getUTCDate());
     if (monthKeyOf(e.date) <= month && occurrence.getTime() >= e.date.getTime()) {
-      total += e.amountCents;
+      result.push({ expense: e, date: occurrence });
     }
   }
-  return total;
+  return result;
+}
+
+/** Expenses falling in a month: one-off expenses dated in it plus active recurring ones. */
+export function expensesForMonthCents(expenses: readonly ExpenseInput[], month: MonthKey): number {
+  return expenseOccurrencesInMonth(expenses, month).reduce(
+    (total, o) => total + o.expense.amountCents,
+    0,
+  );
 }
 
 export interface PropertyMonthInput {
@@ -96,6 +110,27 @@ export function propertyMonthCashFlow(
     netCents: received - mortgage - expenses,
     vacancyLossCents: vacancy,
   };
+}
+
+/**
+ * One property's cash flow for a month. If its mortgage math fails (e.g. a variable mortgage
+ * with no prime rate on file), the row is computed without mortgages and carries the error, so
+ * one bad record doesn't hide everything else.
+ */
+export function propertyMonthRow(
+  input: PropertyMonthInput,
+  month: MonthKey,
+  primeHistory: readonly PrimeRatePoint[],
+  today: Date,
+): PropertyMonthCashFlow & { error: string | null } {
+  try {
+    return { ...propertyMonthCashFlow(input, month, primeHistory, today), error: null };
+  } catch (error) {
+    return {
+      ...propertyMonthCashFlow({ ...input, mortgages: [] }, month, primeHistory, today),
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 export type CashFlowTotals = Omit<PropertyMonthCashFlow, "propertyId">;

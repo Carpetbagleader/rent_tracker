@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ActionForm, ConfirmButton, HiddenField } from "@/components/forms";
+import { ExportLinks } from "@/components/export-links";
 import { MortgageDetails } from "@/components/mortgage-details";
 import { RentRow } from "@/components/rent-row";
 import { Badge, Drawer, Empty, Fact, Loading, Money, Section, SubHeading } from "@/components/ui";
@@ -217,6 +218,9 @@ async function PropertyContent({
         {cash.error && (
           <p className="mt-2 text-sm text-red-700">Mortgage not included: {cash.error}</p>
         )}
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <ExportLinks month={month} propertyId={property.id} />
+        </div>
       </Section>
 
       {/* Units: one card each */}

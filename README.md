@@ -198,6 +198,22 @@ The top line shows the month's total received vs expected. Old `/rent` links ope
 - Dates in the future, or overlapping an earlier vacancy, are refused with a message.
 - "Mark vacant/occupied today" is the one-tap shortcut for today.
 
+## Excel export
+
+**Download Excel** on the dashboard (all properties) or on a property's page (that property)
+gives the month shown, or its whole year, as an `.xlsx` file with four sheets:
+
+- **Summary:** per property, the same numbers as the dashboard (plus a total row).
+- **Rent:** every tenant's rent for each month: due, paid, owing, status, date, method,
+  reference.
+- **Expenses:** each expense on the day it falls (monthly ones repeat every month).
+- **Mortgages:** each payment in the period, split into interest and principal, with the
+  balance after it.
+
+It's served by `src/app/export/route.ts` (`/export?month=YYYY-MM` or `?year=YYYY`, optional
+`&property=<id>`). The rows are built by `src/lib/export/report.ts` (pure, tested) from the same
+finance functions as the app, then written by `src/lib/export/xlsx.ts`.
+
 ## Other assumptions
 
 - **Vacancy loss** = market rent x vacant days / days in that month, per month. A vacancy runs
