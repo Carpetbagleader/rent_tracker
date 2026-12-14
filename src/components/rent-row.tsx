@@ -3,6 +3,7 @@ import { Badge, Money, options } from "@/components/ui";
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
 import { formatDate, formatMonthKey, toDateOnlyString, type MonthKey } from "@/lib/dates";
 import type { RentStatus } from "@/lib/finance/rent";
+import { rentBadge } from "@/lib/rent-badge";
 import { centsToInputValue } from "@/lib/money";
 import { deleteRentPayment, markRentReceived } from "@/app/rent/actions";
 
@@ -34,16 +35,7 @@ export function RentRow({
   canEdit?: boolean;
 }) {
   const payment = lease.rentPayments[0];
-  const badge = s.assumed
-    ? { label: "Assumed paid", tone: "slate" as const }
-    : s.outstandingCents === 0
-      ? { label: "Paid", tone: "green" as const }
-      : s.overdue
-        ? {
-            label: s.paidCents > 0 ? "Partial - overdue" : "Overdue",
-            tone: "red" as const,
-          }
-        : { label: s.paidCents > 0 ? "Partial" : "Due", tone: "amber" as const };
+  const badge = rentBadge(s);
   return (
     <div className="rounded-md border border-slate-200 p-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">

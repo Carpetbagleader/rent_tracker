@@ -161,19 +161,28 @@ badge on the Mortgages page and a list on the dashboard.
 
 ## A property's page
 
-Tap a property's name (or **Open / edit**) on the Properties tab or the dashboard. Units, leases
-and rent live only here (there are no separate Units, Leases or Rent tabs; old links redirect to
-Properties). The page has these cards, each editable in place (forms stay folded until you tap
-Edit or Add):
+Tap a property's name (or **Open / edit**) on the Properties tab or the dashboard. Units and
+leases live here (there are no separate Units or Leases tabs; old links redirect to Properties).
+A row of jump links at the top scrolls to each part. The page has these cards, each editable in
+place (forms stay folded until you tap Edit or Add; Edit/Delete buttons sit at the bottom of
+each card):
 
 - **Details**, and **the month's numbers** (with month arrows).
-- **One card per unit:** its status, rent, current tenant (lease), rent for the month
-  (Mark rent received / Undo), past and future leases, and Edit / Delete unit.
+- **One card per unit:** a summary strip (status, tenant, rent, this month's rent status), the
+  tenant's lease, rent for the month (Mark rent received / Undo), lease history, and the unit's
+  buttons (Edit unit, Add another lease, Mark vacant/occupied, Delete).
 - **Add a unit**, **Mortgages**, **Expenses**, and **Delete property**.
 
 Viewers see the page without any edit buttons. The Properties tab shows each house's rent per
 month: the rent of its current leases, or its market rent (marked "market") when no unit is
-rented, plus its lender.
+rented, its lender, and **Costs this month** (mortgage + expenses, the same numbers as the
+dashboard), with totals.
+
+## Tenants
+
+The **Tenants** tab shows this month's rent for every tenant, grouped by property: who has paid
+(and how), who is due, and who is overdue (listed first). Mark rent received or Undo right there.
+The top line shows the month's total received vs expected. Old `/rent` links open this tab.
 
 **Unit status with a date.** Edit a unit to set Occupied / Vacant and the **As of** date:
 
