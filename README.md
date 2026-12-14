@@ -161,11 +161,19 @@ badge on the Mortgages page and a list on the dashboard.
 
 ## A property's page
 
-Tap a property's name (or **Open / edit**) on the Properties tab or the dashboard. Its page has one
-card per part, each editable in place (forms stay folded until you tap Edit or Add):
-Details, the month's numbers (with month arrows), Units, Leases, Rent for the month, Mortgages,
-Expenses, and Delete. The other tabs still show each thing across all houses. Viewers see the
-page without any edit buttons.
+Tap a property's name (or **Open / edit**) on the Properties tab or the dashboard. Units, leases
+and rent live only here (there are no separate Units, Leases or Rent tabs; old links redirect to
+Properties). The page has these cards, each editable in place (forms stay folded until you tap
+Edit or Add):
+
+- **Details**, and **the month's numbers** (with month arrows).
+- **One card per unit:** its status, rent, current tenant (lease), rent for the month
+  (Mark rent received / Undo), past and future leases, and Edit / Delete unit.
+- **Add a unit**, **Mortgages**, **Expenses**, and **Delete property**.
+
+Viewers see the page without any edit buttons. The Properties tab shows each house's rent per
+month: the rent of its current leases, or its market rent (marked "market") when no unit is
+rented, plus its lender.
 
 **Unit status with a date.** Edit a unit to set Occupied / Vacant and the **As of** date:
 
@@ -183,6 +191,10 @@ page without any edit buttons.
   today, so this month's figure is "loss so far".
 - **Rent** counts toward the month it's _for_, not the day it arrived. A lease owes the full
   rent in every month whose due date falls within the lease (no automatic proration).
+- **Rent tracked from** (on each lease): rent due before this date counts as paid ("Assumed
+  paid"), so adding a lease that started long ago doesn't flag every past month as unpaid. A
+  blank date means the 1st of the current month; existing leases got the 1st of the month they
+  were added. A payment recorded for an earlier month still counts as recorded.
 - **Overdue** means past the due date (not on it) and not fully paid, looking back 6 months.
 - **Recurring expenses** repeat monthly on the same day from their start date.
 

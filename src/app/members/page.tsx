@@ -51,25 +51,27 @@ async function MembersContent() {
         {invites.length === 0 ? (
           <Empty>No pending invites.</Empty>
         ) : (
-          <table className="table max-w-2xl">
-            <tbody>
-              {invites.map((i) => (
-                <tr key={i.id}>
-                  <td>{i.email}</td>
-                  <td>{ROLE_LABELS[i.role as keyof typeof ROLE_LABELS] ?? i.role}</td>
-                  <td>invited {formatDate(i.createdAt)}</td>
-                  <td className="text-right">
-                    <ConfirmButton
-                      action={revokeInvite}
-                      fields={{ id: i.id }}
-                      label="Revoke"
-                      confirm={`Revoke the invite for ${i.email}?`}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="table max-w-2xl">
+              <tbody>
+                {invites.map((i) => (
+                  <tr key={i.id}>
+                    <td>{i.email}</td>
+                    <td>{ROLE_LABELS[i.role as keyof typeof ROLE_LABELS] ?? i.role}</td>
+                    <td>invited {formatDate(i.createdAt)}</td>
+                    <td className="text-right">
+                      <ConfirmButton
+                        action={revokeInvite}
+                        fields={{ id: i.id }}
+                        label="Revoke"
+                        confirm={`Revoke the invite for ${i.email}?`}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Section>
 

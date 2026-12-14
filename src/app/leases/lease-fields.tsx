@@ -1,4 +1,4 @@
-import { SelectField, TextField } from "@/components/forms";
+import { HiddenField, SelectField, TextField } from "@/components/forms";
 import { toDateOnlyString } from "@/lib/dates";
 import { centsToInputValue } from "@/lib/money";
 
@@ -11,25 +11,33 @@ export interface LeaseDefaults {
   dueDay: number;
   startDate: Date;
   endDate: Date | null;
+  rentTrackedFrom: Date | null;
 }
 
 export function LeaseFields({
   units,
   defaults,
+  fixedUnitId,
 }: {
   units: { value: string; label: string }[];
   defaults?: LeaseDefaults;
+  /** Set when adding a lease from a unit's card: no unit picker. */
+  fixedUnitId?: string;
 }) {
   return (
     <>
-      <SelectField
-        name="unitId"
-        label="Unit"
-        required
-        options={units}
-        placeholder="Choose..."
-        defaultValue={defaults?.unitId}
-      />
+      {fixedUnitId ? (
+        <HiddenField name="unitId" value={fixedUnitId} />
+      ) : (
+        <SelectField
+          name="unitId"
+          label="Unit"
+          required
+          options={units}
+          placeholder="Choose..."
+          defaultValue={defaults?.unitId}
+        />
+      )}
       <TextField
         name="tenantName"
         label="Tenant name"
@@ -76,6 +84,15 @@ export function LeaseFields({
         type="date"
         hint="Leave blank for month-to-month."
         defaultValue={defaults?.endDate ? toDateOnlyString(defaults.endDate) : undefined}
+      />
+      <TextField
+        name="rentTrackedFrom"
+        label="Track rent from"
+        type="date"
+        hint="Rent due before this date counts as paid. Blank = the 1st of this month."
+        defaultValue={
+          defaults?.rentTrackedFrom ? toDateOnlyString(defaults.rentTrackedFrom) : undefined
+        }
       />
     </>
   );

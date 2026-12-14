@@ -79,35 +79,37 @@ async function RateList() {
       {rates.length === 0 ? (
         <Empty>No prime rates yet. Variable mortgages need at least one.</Empty>
       ) : (
-        <table className="table max-w-xl">
-          <thead>
-            <tr>
-              <th>Effective</th>
-              <th className="num">Prime</th>
-              <th>Source</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {rates.map((r, i) => (
-              <tr key={r.id}>
-                <td>
-                  {formatDate(r.effectiveDate)} {i === 0 && <Badge tone="green">current</Badge>}
-                </td>
-                <td className="num">{formatBps(r.primeRateBps)}</td>
-                <td>{RATE_SOURCE_LABELS[asEnum(RATE_SOURCES, r.source, "rate source")]}</td>
-                <td className="text-right">
-                  <ConfirmButton
-                    action={deleteRate}
-                    fields={{ id: r.id }}
-                    label="Delete"
-                    confirm={`Delete the ${formatBps(r.primeRateBps)} rate from ${formatDate(r.effectiveDate)}?`}
-                  />
-                </td>
+        <div className="overflow-x-auto">
+          <table className="table max-w-xl">
+            <thead>
+              <tr>
+                <th>Effective</th>
+                <th className="num">Prime</th>
+                <th>Source</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rates.map((r, i) => (
+                <tr key={r.id}>
+                  <td>
+                    {formatDate(r.effectiveDate)} {i === 0 && <Badge tone="green">current</Badge>}
+                  </td>
+                  <td className="num">{formatBps(r.primeRateBps)}</td>
+                  <td>{RATE_SOURCE_LABELS[asEnum(RATE_SOURCES, r.source, "rate source")]}</td>
+                  <td className="text-right">
+                    <ConfirmButton
+                      action={deleteRate}
+                      fields={{ id: r.id }}
+                      label="Delete"
+                      confirm={`Delete the ${formatBps(r.primeRateBps)} rate from ${formatDate(r.effectiveDate)}?`}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Section>
   );

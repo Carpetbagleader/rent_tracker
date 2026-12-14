@@ -6,6 +6,7 @@ import {
   leaseOwesRentFor,
   overdueRent,
   receivedRentCents,
+  propertyMonthlyRent,
   rentStatusFor,
   type LeaseInput,
 } from "./rent";
@@ -101,8 +102,8 @@ describe("expected vs received rent", () => {
   });
 
   it("received rent sums payments recorded for that month", () => {
-    expect(receivedRentCents(payments, "2025-03")).toBe(2700_00);
-    expect(receivedRentCents(payments, "2025-05")).toBe(0);
+    expect(receivedRentCents(leases, payments, "2025-03")).toBe(2700_00);
+    expect(receivedRentCents(leases, payments, "2025-05")).toBe(0);
   });
 });
 
@@ -142,5 +143,104 @@ describe("applyRentReceived", () => {
     expect(() => applyRentReceived(null, 1000_00, 0)).toThrow();
     expect(() => applyRentReceived(null, 1000_00, -5)).toThrow();
     expect(() => applyRentReceived(null, 1000_00, 10.5)).toThrow();
+  });
+});
+
+describe("assumed paid before tracking started", () => {
+  // Lease from Jan 1, added to the app with tracking from Dec 1.
+  const tracked: LeaseInput = {
+    id: "T1",
+    rentCents: 1550_00,
+    dueDay: 1,
+    startDate: utcDate(2026, 1, 1),
+    endDate: null,
+    rentTrackedFrom: utcDate(2026, 12, 1),
+  };
+  const today = utcDate(2026, 12, 14);
+
+  it("counts months due before tracking as paid, not overdue", () => {
+    const nov = rentStatusFor(tracked, [], "2026-11", today)!;
+    expect(nov).toMatchObject({ assumed: true, paidCents: 1550_00, outstandingCents: 0 });
+    expect(nov.overdue).toBe(false);
+  });
+
+  it("tracks the month whose due date is on the tracking date", () => {
+    const dec = rentStatusFor(tracked, [], "2026-12", today)!;
+    expect(dec).toMatchObject({ assumed: false, paidCents: 0, overdue: true });
+  });
+
+  it("a due day after the tracking date is tracked in that month", () => {
+    const midMonth = { ...tracked, dueDay: 15, rentTrackedFrom: utcDate(2026, 12, 10) };
+    expect(rentStatusFor(midMonth, [], "2026-12", today)!.assumed).toBe(false);
+    expect(rentStatusFor(midMonth, [], "2026-11", today)!.assumed).toBe(true);
+  });
+
+  it("a recorded payment wins over the assumption", () => {
+    const partial = [
+      { leaseId: "T1", period: "2026-10", amountDueCents: 1550_00, amountPaidCents: 500_00 },
+    ];
+    const oct = rentStatusFor(tracked, partial, "2026-10", today)!;
+    expect(oct).toMatchObject({ assumed: false, paidCents: 500_00, outstandingCents: 1050_00 });
+    expect(oct.overdue).toBe(true);
+  });
+
+  it("null tracking date tracks every month", () => {
+    const all = { ...tracked, rentTrackedFrom: null };
+    expect(rentStatusFor(all, [], "2026-02", today)!).toMatchObject({
+      assumed: false,
+      overdue: true,
+    });
+  });
+
+  it("received rent includes assumed months", () => {
+    expect(receivedRentCents([tracked], [], "2026-11")).toBe(1550_00);
+    expect(receivedRentCents([tracked], [], "2026-12")).toBe(0);
+    // Before the lease started nothing is owed, so nothing is assumed.
+    expect(receivedRentCents([tracked], [], "2025-12")).toBe(0);
+  });
+
+  it("overdue list skips assumed months", () => {
+    const result = overdueRent([tracked], [], today, 11);
+    expect(result.map((r) => r.month)).toEqual(["2026-12"]);
+  });
+});
+
+describe("propertyMonthlyRent", () => {
+  const leased = (id: string, rentCents: number): LeaseInput => ({
+    id,
+    rentCents,
+    dueDay: 1,
+    startDate: utcDate(2026, 1, 1),
+    endDate: null,
+  });
+
+  it("uses market rent when nothing is rented", () => {
+    const units = [
+      { marketRentCents: 1500_00, leases: [] },
+      { marketRentCents: 1200_00, leases: [] },
+    ];
+    expect(propertyMonthlyRent(units, "2026-12")).toEqual({ cents: 2700_00, kind: "market" });
+  });
+
+  it("uses lease rent of rented units when any unit is rented", () => {
+    const units = [
+      { marketRentCents: 1500_00, leases: [leased("A", 1450_00)] },
+      { marketRentCents: 1200_00, leases: [] },
+    ];
+    expect(propertyMonthlyRent(units, "2026-12")).toEqual({ cents: 1450_00, kind: "leased" });
+  });
+
+  it("ignores leases that have ended", () => {
+    const ended = { ...leased("B", 1000_00), endDate: utcDate(2026, 6, 30) };
+    const units = [{ marketRentCents: 1300_00, leases: [ended] }];
+    expect(propertyMonthlyRent(units, "2026-12")).toEqual({ cents: 1300_00, kind: "market" });
+  });
+
+  it("adds up every rented unit", () => {
+    const units = [
+      { marketRentCents: 1500_00, leases: [leased("A", 1450_00)] },
+      { marketRentCents: 1200_00, leases: [leased("C", 1250_00)] },
+    ];
+    expect(propertyMonthlyRent(units, "2026-12")).toEqual({ cents: 2700_00, kind: "leased" });
   });
 });

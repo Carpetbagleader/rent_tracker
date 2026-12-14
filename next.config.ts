@@ -5,9 +5,14 @@ const nextConfig: NextConfig = {
   // forbidden() for role checks (renders src/app/forbidden.tsx).
   experimental: { authInterrupts: true },
   partialPrefetching: true,
-  // Property editing moved to the property's own page.
+  // Units, leases and rent are managed on each property's page.
   async redirects() {
-    return [{ source: "/properties/:id/edit", destination: "/properties/:id", permanent: false }];
+    return [
+      { source: "/properties/:id/edit", destination: "/properties/:id", permanent: false },
+      { source: "/units/:path*", destination: "/properties", permanent: false },
+      { source: "/leases/:path*", destination: "/properties", permanent: false },
+      { source: "/rent/:path*", destination: "/properties", permanent: false },
+    ];
   },
   turbopack: {
     rules: {

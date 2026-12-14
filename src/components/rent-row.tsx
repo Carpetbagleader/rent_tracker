@@ -34,8 +34,9 @@ export function RentRow({
   canEdit?: boolean;
 }) {
   const payment = lease.rentPayments[0];
-  const badge =
-    s.outstandingCents === 0
+  const badge = s.assumed
+    ? { label: "Assumed paid", tone: "slate" as const }
+    : s.outstandingCents === 0
       ? { label: "Paid", tone: "green" as const }
       : s.overdue
         ? {
@@ -72,36 +73,46 @@ export function RentRow({
           </span>
         )}
       </div>
+      {s.assumed && (
+        <p className="mt-1 text-xs text-slate-500">
+          Due before rent tracking started for this lease, so it counts as paid.
+        </p>
+      )}
       {s.outstandingCents > 0 && canEdit && (
-        <div className="mt-3">
-          <ActionForm
-            action={markRentReceived}
-            submitLabel="Mark rent received"
-            className="grid gap-2 sm:grid-cols-4"
-          >
-            <HiddenField name="leaseId" value={lease.id} />
-            <HiddenField name="period" value={month} />
-            <TextField
-              name="amountPaidCents"
-              label="Amount ($)"
-              inputMode="decimal"
-              defaultValue={centsToInputValue(s.outstandingCents)}
-            />
-            <TextField
-              name="paidDate"
-              label="Date received"
-              type="date"
-              defaultValue={toDateOnlyString(today)}
-            />
-            <SelectField
-              name="method"
-              label="Method"
-              options={options(PAYMENT_METHODS, PAYMENT_METHOD_LABELS)}
-              defaultValue="etransfer"
-            />
-            <TextField name="reference" label="Reference / note" />
-          </ActionForm>
-        </div>
+        <details className="mt-2">
+          <summary className="btn-secondary inline-block cursor-pointer list-none !px-2 !py-1 !text-xs select-none">
+            Mark rent received
+          </summary>
+          <div className="mt-3">
+            <ActionForm
+              action={markRentReceived}
+              submitLabel="Mark rent received"
+              className="grid gap-2 sm:grid-cols-4"
+            >
+              <HiddenField name="leaseId" value={lease.id} />
+              <HiddenField name="period" value={month} />
+              <TextField
+                name="amountPaidCents"
+                label="Amount ($)"
+                inputMode="decimal"
+                defaultValue={centsToInputValue(s.outstandingCents)}
+              />
+              <TextField
+                name="paidDate"
+                label="Date received"
+                type="date"
+                defaultValue={toDateOnlyString(today)}
+              />
+              <SelectField
+                name="method"
+                label="Method"
+                options={options(PAYMENT_METHODS, PAYMENT_METHOD_LABELS)}
+                defaultValue="etransfer"
+              />
+              <TextField name="reference" label="Reference / note" />
+            </ActionForm>
+          </div>
+        </details>
       )}
     </div>
   );

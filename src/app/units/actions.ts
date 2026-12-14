@@ -81,7 +81,7 @@ export async function updateUnit(_: ActionState, formData: FormData): Promise<Ac
     await applyVacancyChanges(tx, id, plan.changes);
   });
   revalidatePath("/", "layout");
-  redirect(safeReturnTo(formData, "/units"));
+  redirect(safeReturnTo(formData, "/properties"));
 }
 
 /** Quick toggle: flip vacant <-> occupied as of today. */

@@ -80,90 +80,92 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           </Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  <th className="num">Expected rent</th>
-                  <th className="num">Received</th>
-                  <th className="num">Not yet received</th>
-                  <th className="num">Mortgage</th>
-                  <th className="num">Expenses</th>
-                  <th className="num">Net cash flow</th>
-                  <th className="num">Vacancy loss</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.propertyId}>
-                    <td className="font-medium">
-                      <Link
-                        href={`/properties/${r.propertyId}?month=${month}`}
-                        className="text-emerald-700 hover:underline"
-                      >
-                        {r.propertyName}
-                      </Link>
-                      {r.error && (
-                        <div className="text-xs font-normal text-red-700">
-                          Mortgage not included: {r.error}
-                        </div>
-                      )}
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Property</th>
+                    <th className="num">Expected rent</th>
+                    <th className="num">Received</th>
+                    <th className="num">Not yet received</th>
+                    <th className="num">Mortgage</th>
+                    <th className="num">Expenses</th>
+                    <th className="num">Net cash flow</th>
+                    <th className="num">Vacancy loss</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.propertyId}>
+                      <td className="font-medium">
+                        <Link
+                          href={`/properties/${r.propertyId}?month=${month}`}
+                          className="text-emerald-700 hover:underline"
+                        >
+                          {r.propertyName}
+                        </Link>
+                        {r.error && (
+                          <div className="text-xs font-normal text-red-700">
+                            Mortgage not included: {r.error}
+                          </div>
+                        )}
+                      </td>
+                      <td className="num">
+                        <Money cents={r.expectedRentCents} />
+                      </td>
+                      <td className="num">
+                        <Money cents={r.rentReceivedCents} />
+                      </td>
+                      <td className="num">
+                        {r.rentShortfallCents > 0 ? (
+                          <span className="text-red-700">
+                            <Money cents={r.rentShortfallCents} />
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="num">
+                        <Money cents={r.mortgageCents} />
+                      </td>
+                      <td className="num">
+                        <Money cents={r.expensesCents} />
+                      </td>
+                      <td className="num font-medium">
+                        <Money cents={r.netCents} colored />
+                      </td>
+                      <td className="num">
+                        <Money cents={r.vacancyLossCents} />
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="font-semibold">
+                    <td>Total</td>
+                    <td className="num">
+                      <Money cents={totals.expectedRentCents} />
                     </td>
                     <td className="num">
-                      <Money cents={r.expectedRentCents} />
+                      <Money cents={totals.rentReceivedCents} />
                     </td>
                     <td className="num">
-                      <Money cents={r.rentReceivedCents} />
+                      <Money cents={totals.rentShortfallCents} />
                     </td>
                     <td className="num">
-                      {r.rentShortfallCents > 0 ? (
-                        <span className="text-red-700">
-                          <Money cents={r.rentShortfallCents} />
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
+                      <Money cents={totals.mortgageCents} />
                     </td>
                     <td className="num">
-                      <Money cents={r.mortgageCents} />
+                      <Money cents={totals.expensesCents} />
                     </td>
                     <td className="num">
-                      <Money cents={r.expensesCents} />
-                    </td>
-                    <td className="num font-medium">
-                      <Money cents={r.netCents} colored />
+                      <Money cents={totals.netCents} colored />
                     </td>
                     <td className="num">
-                      <Money cents={r.vacancyLossCents} />
+                      <Money cents={totals.vacancyLossCents} />
                     </td>
                   </tr>
-                ))}
-                <tr className="font-semibold">
-                  <td>Total</td>
-                  <td className="num">
-                    <Money cents={totals.expectedRentCents} />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.rentReceivedCents} />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.rentShortfallCents} />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.mortgageCents} />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.expensesCents} />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.netCents} colored />
-                  </td>
-                  <td className="num">
-                    <Money cents={totals.vacancyLossCents} />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </Section>
@@ -190,38 +192,43 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           {overdue.length === 0 ? (
             <Empty>Nothing overdue. Nice.</Empty>
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Tenant</th>
-                  <th>For</th>
-                  <th>Due</th>
-                  <th className="num">Owing</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overdue.map((o) => (
-                  <tr key={`${o.leaseId}-${o.month}`}>
-                    <td>
-                      <div className="font-medium">{o.tenantName}</div>
-                      <div className="text-xs text-slate-500">
-                        {o.propertyName} - {o.unitName}
-                      </div>
-                    </td>
-                    <td>
-                      <Link className="underline" href={`/rent?month=${o.month}`}>
-                        {formatMonthKey(o.month)}
-                      </Link>
-                    </td>
-                    <td>{formatDate(o.dueDate)}</td>
-                    <td className="num text-red-700">
-                      <Money cents={o.outstandingCents} />
-                      {o.paidCents > 0 && <div className="text-xs text-slate-500">partial</div>}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Tenant</th>
+                    <th>For</th>
+                    <th>Due</th>
+                    <th className="num">Owing</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {overdue.map((o) => (
+                    <tr key={`${o.leaseId}-${o.month}`}>
+                      <td>
+                        <div className="font-medium">{o.tenantName}</div>
+                        <div className="text-xs text-slate-500">
+                          {o.propertyName} - {o.unitName}
+                        </div>
+                      </td>
+                      <td>
+                        <Link
+                          className="underline"
+                          href={`/properties/${o.propertyId}?month=${o.month}`}
+                        >
+                          {formatMonthKey(o.month)}
+                        </Link>
+                      </td>
+                      <td>{formatDate(o.dueDate)}</td>
+                      <td className="num text-red-700">
+                        <Money cents={o.outstandingCents} />
+                        {o.paidCents > 0 && <div className="text-xs text-slate-500">partial</div>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Section>
 
@@ -229,33 +236,35 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
           {vacantUnits.length === 0 ? (
             <Empty>No vacant units this month.</Empty>
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Unit</th>
-                  <th className="num">Loss in {formatMonthKey(month)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vacantUnits.map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      {u.propertyName} - {u.name}
-                    </td>
-                    <td className="num">
-                      <Money cents={u.lossCents} />
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Unit</th>
+                    <th className="num">Loss in {formatMonthKey(month)}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {vacantUnits.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        {u.propertyName} - {u.name}
+                      </td>
+                      <td className="num">
+                        <Money cents={u.lossCents} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <p className="mt-2 text-xs text-slate-500">
-            <Badge>Tip</Badge> Toggle vacant/occupied on the{" "}
-            <Link href="/units" className="underline">
-              Units
-            </Link>{" "}
-            page.
+            <Badge>Tip</Badge> Mark a unit vacant or occupied on its property&apos;s page under{" "}
+            <Link href="/properties" className="underline">
+              Properties
+            </Link>
+            .
           </p>
         </Section>
       </div>

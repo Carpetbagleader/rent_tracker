@@ -97,19 +97,21 @@ model Unit {
 }
 
 model Lease {
-  id           String        @id @default(cuid())
-  unitId       String
-  tenantName   String
-  tenantEmail  String?
-  tenantPhone  String?
-  rentCents    Int
-  dueDay       Int // 1-31; clamped to the last day in shorter months
-  startDate    DateTime
-  endDate      DateTime? // null = month-to-month / no end date
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  unit         Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  rentPayments RentPayment[]
+  id              String        @id @default(cuid())
+  unitId          String
+  tenantName      String
+  tenantEmail     String?
+  tenantPhone     String?
+  rentCents       Int
+  dueDay          Int // 1-31; clamped to the last day in shorter months
+  startDate       DateTime
+  endDate         DateTime? // null = month-to-month / no end date
+  // Rent due before this date counts as paid (when tracking started in the app); null = track all
+  rentTrackedFrom DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  unit            Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  rentPayments    RentPayment[]
 
   @@index([unitId])
 }

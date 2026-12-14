@@ -150,6 +150,8 @@ export const leaseSchema = z
     dueDay: intInRange("Due day", 1, 31),
     startDate: dateOnly("Start date"),
     endDate: optionalDateOnly("End date"),
+    /** Blank = the 1st of this month (set by the action). Absent = leave unchanged. */
+    rentTrackedFrom: optionalDateOnly("Track rent from").optional(),
   })
   .refine((v) => v.endDate === null || v.endDate.getTime() >= v.startDate.getTime(), {
     message: "End date must be on or after the start date",

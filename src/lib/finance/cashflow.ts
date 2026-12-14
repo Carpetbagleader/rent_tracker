@@ -74,7 +74,7 @@ export function propertyMonthCashFlow(
 ): PropertyMonthCashFlow {
   const { start, end } = monthBounds(month);
   const expected = expectedRentCents(input.leases, input.payments, month);
-  const received = receivedRentCents(input.payments, month);
+  const received = receivedRentCents(input.leases, input.payments, month);
   const mortgage = input.mortgages.reduce(
     (total, m) => total + paymentsBetweenCents(m, primeHistory, start, end),
     0,

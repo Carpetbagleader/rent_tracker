@@ -22,7 +22,12 @@ export interface DashboardData {
   today: Date;
   totals: CashFlowTotals;
   rows: (PropertyMonthCashFlow & { propertyName: string; error: string | null })[];
-  overdue: (RentStatus & { tenantName: string; unitName: string; propertyName: string })[];
+  overdue: (RentStatus & {
+    tenantName: string;
+    unitName: string;
+    propertyId: string;
+    propertyName: string;
+  })[];
   vacantUnits: { id: string; name: string; propertyName: string; lossCents: number }[];
   renewals: (RenewalReminder<{ id: string; lender: string; termEnd: Date }> & {
     propertyName: string;
@@ -113,6 +118,7 @@ export async function loadDashboard(requestedMonth: MonthKey | null): Promise<Da
           ...status,
           tenantName: lease.tenantName,
           unitName: u.name,
+          propertyId: p.id,
           propertyName: p.name,
         });
       }

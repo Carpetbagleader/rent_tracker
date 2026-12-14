@@ -13,9 +13,6 @@ export const metadata: Metadata = {
 const NAV = [
   { href: "/", label: "Dashboard" },
   { href: "/properties", label: "Properties" },
-  { href: "/units", label: "Units" },
-  { href: "/leases", label: "Leases" },
-  { href: "/rent", label: "Rent" },
   { href: "/mortgages", label: "Mortgages" },
   { href: "/expenses", label: "Expenses" },
   { href: "/rates", label: "Prime rate" },

@@ -48,57 +48,59 @@ async function ExpensesContent() {
         {expenses.length === 0 ? (
           <Empty>No expenses yet.</Empty>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Property</th>
-                <th>Category</th>
-                <th>Description</th>
-                <th className="num">Amount</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {expenses.map((e) => (
-                <tr key={e.id}>
-                  <td className="whitespace-nowrap">
-                    {formatDate(e.date)}
-                    {e.recurring && (
-                      <div>
-                        <Badge tone="amber">Monthly</Badge>
-                      </div>
-                    )}
-                  </td>
-                  <td>
-                    {e.property.name}
-                    {e.unit && <span className="text-slate-500"> - {e.unit.name}</span>}
-                  </td>
-                  <td>{EXPENSE_CATEGORY_LABELS[e.category as ExpenseCategory] ?? e.category}</td>
-                  <td>{e.description}</td>
-                  <td className="num">
-                    <Money cents={e.amountCents} />
-                  </td>
-                  <td>
-                    <div className="flex justify-end gap-2">
-                      <Link
-                        className="btn-secondary !px-2 !py-1 !text-xs"
-                        href={`/expenses/${e.id}/edit`}
-                      >
-                        Edit
-                      </Link>
-                      <ConfirmButton
-                        action={deleteExpense}
-                        fields={{ id: e.id }}
-                        label="Delete"
-                        confirm="Delete this expense?"
-                      />
-                    </div>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Property</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th className="num">Amount</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {expenses.map((e) => (
+                  <tr key={e.id}>
+                    <td className="whitespace-nowrap">
+                      {formatDate(e.date)}
+                      {e.recurring && (
+                        <div>
+                          <Badge tone="amber">Monthly</Badge>
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      {e.property.name}
+                      {e.unit && <span className="text-slate-500"> - {e.unit.name}</span>}
+                    </td>
+                    <td>{EXPENSE_CATEGORY_LABELS[e.category as ExpenseCategory] ?? e.category}</td>
+                    <td>{e.description}</td>
+                    <td className="num">
+                      <Money cents={e.amountCents} />
+                    </td>
+                    <td>
+                      <div className="flex justify-end gap-2">
+                        <Link
+                          className="btn-secondary !px-2 !py-1 !text-xs"
+                          href={`/expenses/${e.id}/edit`}
+                        >
+                          Edit
+                        </Link>
+                        <ConfirmButton
+                          action={deleteExpense}
+                          fields={{ id: e.id }}
+                          label="Delete"
+                          confirm="Delete this expense?"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Section>
     </>

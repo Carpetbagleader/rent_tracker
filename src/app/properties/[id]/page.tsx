@@ -20,11 +20,11 @@ import { loadPrimeHistory, propertyMonthRow } from "@/lib/data/dashboard";
 import { toMortgageTerms } from "@/lib/data/mappers";
 import { requireAccess } from "@/lib/data/portfolio";
 import { renewalReminders } from "@/lib/finance/renewal";
-import { leaseOwesRentFor, rentStatusFor } from "@/lib/finance/rent";
+import { leaseOwesRentFor, propertyMonthlyRent, rentStatusFor } from "@/lib/finance/rent";
 import { createExpense, deleteExpense, updateExpense } from "@/app/expenses/actions";
 import { ExpenseFields } from "@/app/expenses/expense-fields";
 import { createLease, deleteLease, updateLease } from "@/app/leases/actions";
-import { LeaseFields } from "@/app/leases/lease-fields";
+import { LeaseFields, type LeaseDefaults } from "@/app/leases/lease-fields";
 import { createMortgage, deleteMortgage, updateMortgage } from "@/app/mortgages/actions";
 import { MortgageFields } from "@/app/mortgages/mortgage-fields";
 import { createUnit, deleteUnit, toggleUnitStatus, updateUnit } from "@/app/units/actions";
@@ -131,14 +131,10 @@ async function PropertyContent({
     primeHistory,
     today,
   );
-  const rentRows = leases
-    .map((lease) => ({ lease, status: rentStatusFor(lease, payments, month, today) }))
-    .filter((r) => r.status !== null);
   const renewals = new Map(
     renewalReminders(property.mortgages, today).map((r) => [r.mortgage.id, r]),
   );
   const unitChoices = property.units.map((u) => ({ value: u.id, label: u.name }));
-  const vacantCount = property.units.filter((u) => u.status === "vacant").length;
   const thisMonth = monthKeyOf(today);
   const backTo = <HiddenField name="returnTo" value={here} />;
 
@@ -227,164 +223,164 @@ async function PropertyContent({
         )}
       </Section>
 
-      {/* 3. Units */}
-      <Section
-        title={`Units (${property.units.length}${vacantCount ? `, ${vacantCount} vacant` : ""})`}
-      >
-        {property.units.length === 0 && <Empty>No units yet. Add one below.</Empty>}
-        <ul className="divide-y divide-slate-100">
-          {property.units.map((u) => {
-            const openVacancy = u.vacancies.find((v) => v.endDate === null);
-            const tenant = u.leases.find((l) => leaseOwesRentFor(l, thisMonth));
-            return (
-              <li key={u.id} className="py-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                  <span className="font-medium">{u.name}</span>
-                  {u.status === "vacant" ? (
-                    <Badge tone="red">
-                      Vacant{openVacancy ? ` since ${formatDate(openVacancy.startDate)}` : ""}
-                    </Badge>
-                  ) : (
-                    <Badge tone="green">Occupied</Badge>
-                  )}
-                  <span className="text-slate-500">
-                    {tenant ? tenant.tenantName : "No current lease"}
-                  </span>
-                  <span className="text-slate-500">
-                    Market rent <Money cents={u.marketRentCents} />
-                  </span>
-                  {canEdit && (
-                    <span className="ml-auto flex gap-2">
-                      <ConfirmButton
-                        action={toggleUnitStatus}
-                        fields={{ id: u.id }}
-                        label={u.status === "vacant" ? "Mark occupied today" : "Mark vacant today"}
-                        className="btn-secondary !px-2 !py-1 !text-xs"
-                      />
-                      <ConfirmButton
-                        action={deleteUnit}
-                        fields={{ id: u.id }}
-                        label="Delete"
-                        className="btn-danger !px-2 !py-1 !text-xs"
-                        confirm={`Delete ${u.name} and its leases, rent payments and vacancy history?`}
-                      />
-                    </span>
-                  )}
-                </div>
+      {/* 3. One card per unit: status, tenant, rent, other leases */}
+      {property.units.length === 0 && (
+        <Section title="Units">
+          <Empty>No units yet. Add one below.</Empty>
+        </Section>
+      )}
+      {property.units.map((u) => {
+        const openVacancy = u.vacancies.find((v) => v.endDate === null);
+        const current = u.leases.find((l) => leaseOwesRentFor(l, month));
+        const others = u.leases.filter((l) => l !== current);
+        const unitRent = propertyMonthlyRent([u], month);
+        const unitRentRows = u.leases
+          .map((lease) => ({ lease, status: rentStatusFor(lease, payments, month, today) }))
+          .filter((r) => r.status !== null);
+        return (
+          <Section
+            key={u.id}
+            title={u.name}
+            actions={
+              u.status === "vacant" ? (
+                <Badge tone="red">
+                  Vacant{openVacancy ? ` since ${formatDate(openVacancy.startDate)}` : ""}
+                </Badge>
+              ) : (
+                <Badge tone="green">Occupied</Badge>
+              )
+            }
+          >
+            <p className="text-sm">
+              {unitRent.kind === "leased" ? "Rent" : "Market rent"}{" "}
+              <span className="font-medium">
+                <Money cents={unitRent.cents} />
+              </span>{" "}
+              / month
+            </p>
+
+            {/* Tenant */}
+            <h3 className="mt-4 text-sm font-semibold text-slate-700">Tenant</h3>
+            {current ? (
+              <LeaseItem
+                lease={current}
+                unitChoices={unitChoices}
+                canEdit={canEdit}
+                backTo={backTo}
+              />
+            ) : (
+              <>
+                <p className="text-sm text-slate-500">No tenant for {formatMonthKey(month)}.</p>
                 {canEdit && (
-                  <Drawer label="Edit unit">
-                    <ActionForm action={updateUnit} submitLabel="Save unit">
-                      <HiddenField name="id" value={u.id} />
-                      {backTo}
-                      <UnitFields
-                        properties={[]}
-                        fixedPropertyId={property.id}
-                        defaults={{ ...u, vacantSince: openVacancy?.startDate ?? null }}
-                      />
+                  <Drawer label="+ Add lease">
+                    <ActionForm action={createLease} submitLabel="Add lease">
+                      <LeaseFields units={[]} fixedUnitId={u.id} />
                     </ActionForm>
                   </Drawer>
                 )}
-              </li>
-            );
-          })}
-        </ul>
-        {canEdit && (
+              </>
+            )}
+
+            {/* Rent */}
+            <h3 className="mt-4 mb-2 text-sm font-semibold text-slate-700">
+              Rent for {formatMonthKey(month)}
+            </h3>
+            {unitRentRows.length === 0 ? (
+              <p className="text-sm text-slate-500">No rent owed this month.</p>
+            ) : (
+              <div className="space-y-3">
+                {unitRentRows.map(({ lease, status }) => (
+                  <RentRow
+                    key={lease.id}
+                    lease={{
+                      ...lease,
+                      rentPayments: lease.rentPayments.filter((p) => p.period === month),
+                    }}
+                    place={u.name}
+                    status={status!}
+                    month={month}
+                    today={today}
+                    canEdit={canEdit}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Other leases */}
+            {(others.length > 0 || (current && canEdit)) && (
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-700 select-none">
+                  Past and future leases ({others.length})
+                </summary>
+                <ul className="mt-2 divide-y divide-slate-100">
+                  {others.map((l) => (
+                    <li key={l.id} className="py-2">
+                      <LeaseItem
+                        lease={l}
+                        unitChoices={unitChoices}
+                        canEdit={canEdit}
+                        backTo={backTo}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {canEdit && (
+                  <Drawer label="+ Add another lease">
+                    <ActionForm action={createLease} submitLabel="Add lease">
+                      <LeaseFields units={[]} fixedUnitId={u.id} />
+                    </ActionForm>
+                  </Drawer>
+                )}
+              </details>
+            )}
+
+            {/* Unit actions */}
+            {canEdit && (
+              <div className="mt-4 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap gap-2">
+                  <ConfirmButton
+                    action={toggleUnitStatus}
+                    fields={{ id: u.id }}
+                    label={u.status === "vacant" ? "Mark occupied today" : "Mark vacant today"}
+                    className="btn-secondary !px-2 !py-1 !text-xs"
+                  />
+                  <ConfirmButton
+                    action={deleteUnit}
+                    fields={{ id: u.id }}
+                    label="Delete unit"
+                    className="btn-danger !px-2 !py-1 !text-xs"
+                    confirm={`Delete ${u.name} and its leases, rent payments and vacancy history?`}
+                  />
+                </div>
+                <Drawer label="Edit unit">
+                  <ActionForm action={updateUnit} submitLabel="Save unit">
+                    <HiddenField name="id" value={u.id} />
+                    {backTo}
+                    <UnitFields
+                      properties={[]}
+                      fixedPropertyId={property.id}
+                      defaults={{ ...u, vacantSince: openVacancy?.startDate ?? null }}
+                    />
+                  </ActionForm>
+                </Drawer>
+              </div>
+            )}
+          </Section>
+        );
+      })}
+
+      {/* 4. Add unit */}
+      {canEdit && (
+        <Section title="Add a unit">
           <Drawer label="+ Add unit" primary>
             <ActionForm action={createUnit} submitLabel="Add unit">
               <UnitFields properties={[]} fixedPropertyId={property.id} />
             </ActionForm>
           </Drawer>
-        )}
-      </Section>
+        </Section>
+      )}
 
-      {/* 4. Leases */}
-      <Section title={`Leases (${leases.length})`}>
-        {leases.length === 0 && <Empty>No leases yet.</Empty>}
-        <ul className="divide-y divide-slate-100">
-          {leases.map((l) => {
-            const active = leaseOwesRentFor(l, thisMonth);
-            return (
-              <li key={l.id} className="py-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                  <span className="font-medium">{l.tenantName}</span>
-                  <span className="text-slate-500">{l.unit.name}</span>
-                  <span>
-                    <Money cents={l.rentCents} /> / month, due day {l.dueDay}
-                  </span>
-                  <span className="text-slate-500">
-                    {formatDate(l.startDate)} -{" "}
-                    {l.endDate ? formatDate(l.endDate) : "month-to-month"}
-                  </span>
-                  <Badge tone={active ? "green" : "slate"}>
-                    {active ? "Active" : "Not active"}
-                  </Badge>
-                  {canEdit && (
-                    <span className="ml-auto">
-                      <ConfirmButton
-                        action={deleteLease}
-                        fields={{ id: l.id }}
-                        label="Delete"
-                        className="btn-danger !px-2 !py-1 !text-xs"
-                        confirm={`Delete ${l.tenantName}'s lease and its rent payments?`}
-                      />
-                    </span>
-                  )}
-                </div>
-                {(l.tenantEmail || l.tenantPhone) && (
-                  <div className="text-xs text-slate-500">
-                    {[l.tenantEmail, l.tenantPhone].filter(Boolean).join(" · ")}
-                  </div>
-                )}
-                {canEdit && (
-                  <Drawer label="Edit lease">
-                    <ActionForm action={updateLease} submitLabel="Save lease">
-                      <HiddenField name="id" value={l.id} />
-                      {backTo}
-                      <LeaseFields units={unitChoices} defaults={l} />
-                    </ActionForm>
-                  </Drawer>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {canEdit &&
-          (property.units.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">Add a unit first, then its lease.</p>
-          ) : (
-            <Drawer label="+ Add lease" primary>
-              <ActionForm action={createLease} submitLabel="Add lease">
-                <LeaseFields units={unitChoices} />
-              </ActionForm>
-            </Drawer>
-          ))}
-      </Section>
-
-      {/* 5. Rent */}
-      <Section title={`Rent for ${formatMonthKey(month)}`}>
-        {rentRows.length === 0 ? (
-          <Empty>No leases owe rent for {formatMonthKey(month)}.</Empty>
-        ) : (
-          <div className="space-y-3">
-            {rentRows.map(({ lease, status }) => (
-              <RentRow
-                key={lease.id}
-                lease={{
-                  ...lease,
-                  rentPayments: lease.rentPayments.filter((p) => p.period === month),
-                }}
-                place={lease.unit.name}
-                status={status!}
-                month={month}
-                today={today}
-                canEdit={canEdit}
-              />
-            ))}
-          </div>
-        )}
-      </Section>
-
-      {/* 6. Mortgages */}
+      {/* 5. Mortgages */}
       <Section title={`Mortgages (${property.mortgages.length})`}>
         {property.mortgages.length === 0 && <Empty>No mortgage on this property.</Empty>}
         <div className="space-y-4">
@@ -431,7 +427,7 @@ async function PropertyContent({
         )}
       </Section>
 
-      {/* 7. Expenses */}
+      {/* 6. Expenses */}
       <Section title={`Expenses (${property.expenses.length})`}>
         {property.expenses.length === 0 && <Empty>No expenses yet.</Empty>}
         <ul className="divide-y divide-slate-100">
@@ -491,7 +487,7 @@ async function PropertyContent({
         )}
       </Section>
 
-      {/* 8. Delete */}
+      {/* 7. Delete */}
       {canEdit && (
         <Section title="Delete property">
           <p className="mb-3 text-sm text-slate-500">
@@ -507,5 +503,62 @@ async function PropertyContent({
         </Section>
       )}
     </>
+  );
+}
+
+/** One lease: tenant, rent, dates, with Edit and Delete. */
+function LeaseItem({
+  lease: l,
+  unitChoices,
+  canEdit,
+  backTo,
+}: {
+  lease: LeaseDefaults & { id: string };
+  unitChoices: { value: string; label: string }[];
+  canEdit: boolean;
+  backTo: ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="font-medium">{l.tenantName}</span>
+        <span>
+          <Money cents={l.rentCents} /> / month, due day {l.dueDay}
+        </span>
+        <span className="text-slate-500">
+          {formatDate(l.startDate)} - {l.endDate ? formatDate(l.endDate) : "month-to-month"}
+        </span>
+        {canEdit && (
+          <span className="ml-auto">
+            <ConfirmButton
+              action={deleteLease}
+              fields={{ id: l.id }}
+              label="Delete"
+              className="btn-danger !px-2 !py-1 !text-xs"
+              confirm={`Delete ${l.tenantName}'s lease and its rent payments?`}
+            />
+          </span>
+        )}
+      </div>
+      {(l.tenantEmail || l.tenantPhone) && (
+        <div className="text-xs text-slate-500">
+          {[l.tenantEmail, l.tenantPhone].filter(Boolean).join(" · ")}
+        </div>
+      )}
+      {l.rentTrackedFrom && (
+        <div className="text-xs text-slate-500">
+          Rent tracked from {formatDate(l.rentTrackedFrom)}; earlier months count as paid.
+        </div>
+      )}
+      {canEdit && (
+        <Drawer label="Edit lease">
+          <ActionForm action={updateLease} submitLabel="Save lease">
+            <HiddenField name="id" value={l.id} />
+            {backTo}
+            <LeaseFields units={unitChoices} defaults={l} />
+          </ActionForm>
+        </Drawer>
+      )}
+    </div>
   );
 }

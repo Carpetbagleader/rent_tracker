@@ -5,8 +5,10 @@
 // different amount due on the RentPayment if a month was prorated.
 // "Received" for a month counts payments recorded FOR that month (RentPayment.period), not by
 // the day the money arrived, so a rent paid on Feb 28 for March counts as March rent.
+// "Assumed paid": rent due before a lease's rentTrackedFrom date (when tracking started in the
+// app) counts as paid unless a payment was recorded for that month.
 
-import { dueDateInMonth, monthKeyOf, shiftMonthKey, type MonthKey } from "@/lib/dates";
+import { dueDateInMonth, monthBounds, monthKeyOf, shiftMonthKey, type MonthKey } from "@/lib/dates";
 
 export interface LeaseInput {
   id: string;
@@ -14,6 +16,8 @@ export interface LeaseInput {
   dueDay: number;
   startDate: Date;
   endDate: Date | null;
+  /** Rent due before this date counts as paid (tracking started then). null = track all. */
+  rentTrackedFrom?: Date | null;
 }
 
 export interface RentPaymentInput {
@@ -46,6 +50,13 @@ export interface RentStatus {
   outstandingCents: number;
   /** Past the due date (strictly) and not fully paid. */
   overdue: boolean;
+  /** Due before tracking started and nothing recorded: counted as paid. */
+  assumed: boolean;
+}
+
+/** True when this month's rent was due before tracking started for the lease. */
+function isBeforeTracking(lease: LeaseInput, dueDate: Date): boolean {
+  return lease.rentTrackedFrom != null && dueDate.getTime() < lease.rentTrackedFrom.getTime();
 }
 
 /** Rent status of one lease for one month. Returns null if the lease owes nothing that month. */
@@ -57,11 +68,12 @@ export function rentStatusFor(
 ): RentStatus | null {
   if (!leaseOwesRentFor(lease, month)) return null;
   const payment = payments.find((p) => p.leaseId === lease.id && p.period === month);
-  const dueCents = payment ? payment.amountDueCents : lease.rentCents;
-  const paidCents = payment ? payment.amountPaidCents : 0;
   // A first month starting after the due day is due on the start date.
   const scheduled = dueDateInMonth(month, lease.dueDay);
   const dueDate = scheduled.getTime() < lease.startDate.getTime() ? lease.startDate : scheduled;
+  const dueCents = payment ? payment.amountDueCents : lease.rentCents;
+  const assumed = !payment && isBeforeTracking(lease, dueDate);
+  const paidCents = payment ? payment.amountPaidCents : assumed ? dueCents : 0;
   const outstandingCents = Math.max(0, dueCents - paidCents);
   return {
     leaseId: lease.id,
@@ -71,6 +83,7 @@ export function rentStatusFor(
     paidCents,
     outstandingCents,
     overdue: outstandingCents > 0 && today.getTime() > dueDate.getTime(),
+    assumed,
   };
 }
 
@@ -89,11 +102,44 @@ export function expectedRentCents(
   return total;
 }
 
-/** Total rent received for a month (payments recorded for that month). */
-export function receivedRentCents(payments: readonly RentPaymentInput[], month: MonthKey): number {
-  return payments
+/**
+ * Total rent received for a month: payments recorded for that month, plus rent assumed paid
+ * because it was due before tracking started.
+ */
+export function receivedRentCents(
+  leases: readonly LeaseInput[],
+  payments: readonly RentPaymentInput[],
+  month: MonthKey,
+): number {
+  const recorded = payments
     .filter((p) => p.period === month)
     .reduce((total, p) => total + p.amountPaidCents, 0);
+  let assumed = 0;
+  for (const lease of leases) {
+    const status = rentStatusFor(lease, payments, month, monthBounds(month).end);
+    if (status?.assumed) assumed += status.paidCents;
+  }
+  return recorded + assumed;
+}
+
+export interface UnitRentInput {
+  marketRentCents: number;
+  leases: readonly LeaseInput[];
+}
+
+/**
+ * A property's monthly rent: the rent of leases owing rent this month when any unit is
+ * rented, otherwise the units' combined market rent.
+ */
+export function propertyMonthlyRent(
+  units: readonly UnitRentInput[],
+  month: MonthKey,
+): { cents: number; kind: "leased" | "market" } {
+  const active = units.flatMap((u) => u.leases.filter((l) => leaseOwesRentFor(l, month)));
+  if (active.length > 0) {
+    return { cents: active.reduce((t, l) => t + l.rentCents, 0), kind: "leased" };
+  }
+  return { cents: units.reduce((t, u) => t + u.marketRentCents, 0), kind: "market" };
 }
 
 /**
