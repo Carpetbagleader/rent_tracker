@@ -208,3 +208,15 @@ model SyncRun {
 
   @@index([source, startedAt])
 }
+
+// One row per successful keep-awake run (/api/keep-awake, called daily by Vercel Cron), so
+// /api/keep-awake/status can show that the database is being kept from pausing.
+model KeepAwakeRun {
+  id         String   @id @default(cuid())
+  trigger    String // cron | manual
+  restStatus Int // HTTP status of the Supabase REST API call
+  durationMs Int
+  ranAt      DateTime @default(now())
+
+  @@index([ranAt])
+}

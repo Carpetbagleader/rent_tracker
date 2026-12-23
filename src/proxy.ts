@@ -6,7 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { devLoginEmail } from "@/lib/auth/dev-login";
 import { supabaseConfig } from "@/lib/supabase/config";
 
-// /api/keep-awake checks its own secret (Vercel Cron has no sign-in cookie).
+// /api/keep-awake checks its own secret (Vercel Cron has no sign-in cookie); its /status page
+// is public and shows only run times.
 const PUBLIC_PATHS = ["/login", "/auth/", "/api/keep-awake"];
 
 export async function proxy(request: NextRequest) {
